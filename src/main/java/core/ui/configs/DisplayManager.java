@@ -119,17 +119,27 @@ public class DisplayManager {
     }
 
     public static void displayUnknownCommand(String input) {
+        displayUnknownCommand(input, "");
+    }
+
+    public static void displayUnknownCommand(String input, String hint) {
         insertControlChars('n', 1);
         message("Unknown command: " + getColor(getMainColor()) + input.trim()
                         + getColor(getLayoutColor()) + ". Type " + getColor(getMainColor())
                         + "help" + getColor(getLayoutColor()) + " to see commands.",
-                getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
+                getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), hint.isEmpty() ? out::println : out::print);
+        if (!hint.isEmpty()) {
+            message(hint, getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
+        }
     }
 
-    public static void displayAiHint() {
-        message("To ask in plain words, connect an AI model: " + getColor(getMainColor()) + "ai"
-                        + getColor(getLayoutColor()) + " → " + getColor(getMainColor()) + "add",
-                getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
+    public static String didYouMean(String command) {
+        return "Did you mean " + getColor(getMainColor()) + command + getColor(getLayoutColor()) + "?";
+    }
+
+    public static String aiHint() {
+        return "To ask in plain words, connect an AI model: " + getColor(getMainColor()) + "ai"
+                + getColor(getLayoutColor()) + " → " + getColor(getMainColor()) + "add";
     }
 
     public static void clearTerminal() {

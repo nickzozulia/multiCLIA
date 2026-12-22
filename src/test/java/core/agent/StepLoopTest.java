@@ -200,4 +200,38 @@ class StepLoopTest {
         assertEquals("Not finished: notes.add changes things and was not allowed\n"
                 + "Steps that change things run only after you confirm them, so start ai.do in a terminal", report);
     }
+
+    @Test
+    void thePromptListsMenuCommandsAndAsksToCatchTypos() {
+        ActionCatalog catalog = ActionCatalog.of(core.commands.CommandHandler.registry());
+
+        String prompt = StepLoop.systemPrompt(catalog);
+
+        org.junit.jupiter.api.Assertions.assertTrue(prompt.contains("these commands open a page: help"), prompt);
+        org.junit.jupiter.api.Assertions.assertTrue(prompt.contains("Did you mean <command>?"));
+        org.junit.jupiter.api.Assertions.assertTrue(catalog.names().contains("ai.use"));
+        org.junit.jupiter.api.Assertions.assertTrue(catalog.find("ai.use").orElseThrow().changes());
+        org.junit.jupiter.api.Assertions.assertFalse(catalog.names().contains("ai.ask"));
+        org.junit.jupiter.api.Assertions.assertFalse(catalog.names().contains("ai.add"));
+    }
+
+    @Test
+    void earlierTurnsComeBetweenTheRulesAndTheNewMessage() throws Exception {
+        List<List<Chat.Message>> calls = new ArrayList<>();
+        Chat chat = (messages, schema) -> {
+            calls.add(List.copyOf(messages));
+            return "{\"action\":\"done\",\"args\":[\"Switched.\"]}";
+        };
+        List<Chat.Message> history = List.of(
+                Chat.Message.user("which model is in use?"),
+                Chat.Message.assistant("{\"action\":\"done\",\"args\":[\"claude\"]}"));
+
+        new StepLoop(chat, CATALOG, (action, args) -> "", (a, b) -> true, (a, b) -> { }).run(history, "can you do it yourself?");
+
+        List<Chat.Message> sent = calls.get(0);
+        assertEquals("system", sent.get(0).role());
+        assertEquals(history, sent.subList(1, 3));
+        assertEquals(Chat.Message.user("can you do it yourself?"), sent.get(3));
+        assertEquals(4, sent.size());
+    }
 }

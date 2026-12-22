@@ -12,7 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public record ActionCatalog(List<Entry> entries) {
+public record ActionCatalog(List<Entry> entries, List<String> commands) {
 
     public record Entry(String name, String usage, String description, List<Param> params, boolean changes) {
 
@@ -28,10 +28,16 @@ public record ActionCatalog(List<Entry> entries) {
     }
 
     private static final Set<String> SKIPPED_APPS = Set.of("ai", "apps", "help", "info", "support", "clear", "home", "quit");
+    private static final Set<String> AI_KEPT = Set.of("list", "use");
     private static final Set<String> SETTINGS_KEPT = Set.of("memory", "cpu", "java", "appearance", "color", "arrow", "reset-appearance");
 
     public ActionCatalog {
         entries = List.copyOf(entries);
+        commands = List.copyOf(commands);
+    }
+
+    public ActionCatalog(List<Entry> entries) {
+        this(entries, List.of());
     }
 
     public static ActionCatalog of(AppRegistry registry) {
@@ -44,16 +50,20 @@ public record ActionCatalog(List<Entry> entries) {
 
     private static ActionCatalog of(AppRegistry registry, boolean withExternalApps) {
         List<Entry> entries = new ArrayList<>();
+        List<String> commands = new ArrayList<>();
         for (App app : registry.all()) {
-            if (SKIPPED_APPS.contains(app.id())) continue;
             if (!withExternalApps && app instanceof core.external.ExternalApp) continue;
+            commands.add(app.id());
+            boolean ai = app.id().equals("ai");
+            if (SKIPPED_APPS.contains(app.id()) && !ai) continue;
             for (Action action : app.actions()) {
+                if (ai && !AI_KEPT.contains(action.name())) continue;
                 if (app.id().equals("settings") && !SETTINGS_KEPT.contains(action.name())) continue;
                 entries.add(new Entry(app.id() + "." + action.name(), ActionRunner.usage(app, action),
                         action.description(), action.params(), action.changes()));
             }
         }
-        return new ActionCatalog(entries);
+        return new ActionCatalog(entries, commands);
     }
 
     public Optional<Entry> find(String name) {

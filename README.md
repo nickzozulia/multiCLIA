@@ -86,7 +86,7 @@ Your settings, notes, models and API keys live in `~/.multiclia` (or the folder 
 | a name: `crypto`, `dice` | its page opens |
 | a name with a dot: `crypto.hash abc` | the answer is printed in the menu |
 | `help` | all commands, apps and actions on one page |
-| anything else in plain words: `what is 15% of 80?` | your AI model answers, using MultiCLIA's tools when it needs to (see [AI](#ai)) |
+| anything else: `hi`, `what is 15% of 80?` | your AI model answers, using MultiCLIA's tools when it needs to (see [AI](#ai)). A mistyped command gets "Did you mean help?": a typo (`hepl`), the wrong keyboard layout (`рудз` is `help` on a Russian layout; also Ukrainian, German, French, Spanish and Polish). Without a model, MultiCLIA suggests the command itself |
 
 Pages remember where you came from: `quit` returns to the previous page, `home` goes straight to the main menu.
 
@@ -172,6 +172,7 @@ ai.ask what is the difference between TCP and UDP?
 ai.ask what is 72 °F in Celsius? Put the answer in a QR code
 ai.ask read https://example.com, translate its title into Russian and add it to my notes
 ai.ask make the main color green
+ai.ask switch to claude
 ```
 
 ```

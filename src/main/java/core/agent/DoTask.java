@@ -15,6 +15,10 @@ public final class DoTask {
 
         void show(String text);
 
+        default void step(String text) {
+            show(text);
+        }
+
         Optional<String> ask(String prompt);
     }
 
@@ -42,6 +46,10 @@ public final class DoTask {
     }
 
     public Report report(String goal) throws IOException {
+        return report(List.of(), goal);
+    }
+
+    public Report report(List<Chat.Message> history, String goal) throws IOException {
         int[] number = {0};
         boolean[] confirmed = {false};
         StepLoop.Gate gate = (action, args) -> {
@@ -59,7 +67,7 @@ public final class DoTask {
                     confirmed[0] = false;
                     return;
                 }
-                console.show("  " + number[0] + ". " + call(action, args));
+                console.step("  " + number[0] + ". " + call(action, args));
             }
 
             @Override
@@ -67,7 +75,7 @@ public final class DoTask {
                 if (!step.ok()) console.show("     failed: " + step.output());
             }
         };
-        StepLoop.Outcome outcome = new StepLoop(chat, catalog, executor, gate, listener).run(goal);
+        StepLoop.Outcome outcome = new StepLoop(chat, catalog, executor, gate, listener).run(history, goal);
         return report(outcome, console.interactive());
     }
 

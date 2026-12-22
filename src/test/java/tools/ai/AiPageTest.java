@@ -41,6 +41,51 @@ class AiPageTest {
     }
 
     @Test
+    void useFindsAModelByItsId() throws Exception {
+        runner.run("ai.add local --endpoint http://localhost:11434 --model qwen3:8b");
+        runner.run("ai.add claude claude -p");
+
+        assertEquals("Now ai uses local (qwen3:8b)", runner.run("ai.use qwen3:8b"));
+        assertEquals("Now ai uses claude", runner.run("ai.use claude"));
+        assertEquals("Now ai uses local (qwen)", runner.run("ai.use qwen"));
+    }
+
+    @Test
+    void useRefusesAnIdThatFitsSeveralModels() throws Exception {
+        runner.run("ai.add small --endpoint http://localhost:11434 --model qwen3:8b");
+        runner.run("ai.add big --endpoint http://localhost:11434 --model qwen3:14b");
+
+        Exception error = assertThrows(IllegalArgumentException.class, () -> runner.run("ai.use qwen"));
+
+        assertTrue(error.getMessage().contains("small, big") || error.getMessage().contains("big, small"), error.getMessage());
+    }
+
+    @Test
+    void useOfAnUnknownModelStillFails() {
+        assertThrows(IllegalArgumentException.class, () -> runner.run("ai.use nothing"));
+    }
+
+    @Test
+    void rememberKeepsTheLastTurnsAsDoneReplies() {
+        List<core.agent.Chat.Message> history = new java.util.ArrayList<>();
+        for (int i = 1; i <= AiPage.REMEMBERED_TURNS + 2; i++) AiPage.remember(history, "q" + i, " a" + i + " ");
+
+        assertEquals(AiPage.REMEMBERED_TURNS * 2, history.size());
+        assertEquals(core.agent.Chat.Message.user("q3"), history.get(0));
+        assertEquals("{\"action\":\"done\",\"args\":[\"a3\"]}", history.get(1).content());
+        assertEquals("assistant", history.get(1).role());
+    }
+
+    @Test
+    void rememberShortensLongTurns() {
+        List<core.agent.Chat.Message> history = new java.util.ArrayList<>();
+
+        AiPage.remember(history, "x".repeat(5000), "y");
+
+        assertEquals(AiPage.REMEMBERED_LENGTH + 1, history.get(0).content().length());
+    }
+
+    @Test
     void askWithoutModelExplainsHowToAddOne() {
         Exception error = assertThrows(IllegalStateException.class, () -> runner.run("ai.ask hello"));
 
@@ -83,9 +128,37 @@ class AiPageTest {
 
     @Test
     void answerBlockHasOneEmptyLineAroundEachPart() {
-        assertEquals(List.of("", "1. calc.eval 2+2", "   4", "", "It is 4.", "", "Done.", ""),
-                AiPage.answerBlock("1. calc.eval 2+2\n   4  ", List.of("", "It is 4.", "\033[38;5;252m", "Done.", "", "")));
-        assertEquals(List.of("", "Hi.", ""), AiPage.answerBlock("", List.of("Hi.")));
+        assertEquals(List.of("", "1. calc.eval 2+2", "   4", "", "Qwen: It is 4.", "", "      Done.", ""),
+                AiPage.answerBlock("1. calc.eval 2+2\n   4  ", "Qwen: ", List.of("", "It is 4.", "\033[38;5;252m", "Done.", "", "")));
+        assertEquals(List.of("", "Qwen: Hi.", ""), AiPage.answerBlock("", "Qwen: ", List.of("Hi.")));
+    }
+
+    @Test
+    void anEmptyAnswerStillNamesTheModel() {
+        assertEquals(List.of("", "Qwen:", ""), AiPage.answerBlock("", "Qwen: ", List.of("", "")));
+    }
+
+    @Test
+    void findsAnInstalledToolOnThePath() throws Exception {
+        Path bin = home.resolve("bin");
+        java.nio.file.Files.createDirectories(bin);
+        Path ollama = java.nio.file.Files.createFile(bin.resolve("ollama"));
+        ollama.toFile().setExecutable(true);
+
+        assertEquals(java.util.Optional.of("Ollama"), AiPage.installedTool(bin.toString()));
+    }
+
+    @Test
+    void noToolOnAnEmptyPath() {
+        assertEquals(java.util.Optional.empty(), AiPage.installedTool(home.toString()));
+        assertEquals(java.util.Optional.empty(), AiPage.installedTool(""));
+    }
+
+    @Test
+    void speakerIsTheModelNameWithACapital() {
+        assertEquals("Qwen: ", AiPage.speaker("qwen"));
+        assertEquals("Claude: ", AiPage.speaker("claude"));
+        assertEquals("AI: ", AiPage.speaker(""));
     }
 
     @Test

@@ -154,6 +154,35 @@ public final class AiConfig {
         return becameDefault;
     }
 
+    public String resolve(String nameOrId) throws IOException {
+        String wanted = nameOrId.strip().toLowerCase(java.util.Locale.ROOT);
+        List<Model> models = read().models();
+        for (Model model : models) {
+            if (model.name().equalsIgnoreCase(wanted)) return model.name();
+        }
+        List<String> exact = models.stream().filter(model -> ids(model).contains(wanted)).map(Model::name).toList();
+        if (exact.size() == 1) return exact.get(0);
+        List<String> starting = models.stream()
+                .filter(model -> ids(model).stream().anyMatch(id -> id.startsWith(wanted)))
+                .map(Model::name).toList();
+        if (exact.isEmpty() && starting.size() == 1) return starting.get(0);
+        List<String> found = exact.isEmpty() ? starting : exact;
+        if (found.size() > 1) {
+            throw new IllegalArgumentException("'" + nameOrId + "' matches several models: " + String.join(", ", found)
+                    + ". Use one of these names");
+        }
+        throw unknown(nameOrId);
+    }
+
+    private static List<String> ids(Model model) {
+        List<String> ids = new ArrayList<>();
+        if (model.remoteModel() != null) ids.add(model.remoteModel().toLowerCase(java.util.Locale.ROOT));
+        if (model.command() != null) {
+            model.command().forEach(word -> ids.add(word.toLowerCase(java.util.Locale.ROOT)));
+        }
+        return ids;
+    }
+
     public synchronized void use(String name) throws IOException {
         ObjectNode root = readRoot();
         if (!root.path(MODELS).has(name)) throw unknown(name);

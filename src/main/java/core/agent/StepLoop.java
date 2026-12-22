@@ -74,7 +74,15 @@ public final class StepLoop {
                 Texts you write for the user (notes, files, notifications) use the user's language. Translate into the user's language unless another one is asked.
                 The results of all actions are shown to the user at the end, so do not add actions just to show or send results unless the user asks for it.
                 Actions:
-                """ + catalog.text();
+                """ + catalog.text() + typos(catalog);
+    }
+
+    static String typos(ActionCatalog catalog) {
+        if (catalog.commands().isEmpty()) return "";
+        return "\nThe user types in MultiCLIA's menu, where these commands open a page: " + String.join(", ", catalog.commands())
+                + ". The actions above can be typed there too.\n"
+                + "If the message is only a mistyped command, reply done with only: Did you mean <command>? "
+                + "That covers a typo (\"hepl\") and the wrong keyboard layout (\"рудз\" is \"help\" typed on a Russian layout).";
     }
 
     public JsonNode schema() {
@@ -94,8 +102,13 @@ public final class StepLoop {
     }
 
     public Outcome run(String goal) throws IOException {
+        return run(List.of(), goal);
+    }
+
+    public Outcome run(List<Chat.Message> history, String goal) throws IOException {
         List<Chat.Message> messages = new ArrayList<>();
         messages.add(Chat.Message.system(systemPrompt(catalog)));
+        messages.addAll(history);
         messages.add(Chat.Message.user(goal));
         List<Step> steps = new ArrayList<>();
         JsonNode schema = schema();

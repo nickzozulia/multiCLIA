@@ -53,7 +53,8 @@ class EvalTasksTest {
         List<String> names = catalog.names();
 
         assertTrue(names.containsAll(List.of("network.ip", "files.write", "calc.convert", "settings.memory")), names.toString());
-        assertTrue(names.stream().noneMatch(name -> name.startsWith("ai.") || name.startsWith("apps.")), names.toString());
+        assertTrue(names.stream().filter(name -> name.startsWith("ai.")).toList().equals(List.of("ai.use", "ai.list")), names.toString());
+        assertTrue(names.stream().noneMatch(name -> name.startsWith("apps.")), names.toString());
         assertTrue(names.stream().noneMatch(name -> name.equals("settings.colors")), names.toString());
         assertEquals("files.write takes 2 arguments: files.write <file> <text...>, got 1", catalog.checkArgs("files.write", List.of("a")));
         assertNull(catalog.checkArgs("time.now", List.of()));
