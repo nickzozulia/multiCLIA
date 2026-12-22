@@ -41,7 +41,7 @@ MultiCLIA is a command-line application for macOS and Linux (and Windows through
 | **Clipboard** | Copy a text to the clipboard or read it (macOS, Linux with xclip or wl-clipboard) |
 | **Notes** | Short notes kept in `~/.multiclia/notes.json` |
 | **Notify** | Desktop notifications and reminders: `notify.remind 20m stretch` |
-| **Web** | The readable text of a web page, without the HTML |
+| **Web** | Search the web (`web.search`) and read the text of a page without the HTML (`web.read`). Search uses Ollama web search with a free `OLLAMA_API_KEY`, or DuckDuckGo without one; `web.source auto`, `ollama` or `duckduckgo` picks the source |
 | **Calc** | Expressions (`calc.eval (2+3)*4^2`, `15% * 80`, `sqrt(2)`) and unit conversion (`calc.convert 72 f c`) |
 
 ## Quick Start
@@ -77,7 +77,7 @@ cd MultiCLIA
 ./start.sh
 ```
 
-Your settings, notes, models and API keys live in `~/.multiclia` (or the folder in `MULTICLIA_HOME`), so MultiCLIA behaves the same whichever folder you start it from. Keys are optional: weather works without one, and DeepL is used only when its key is set; see the [API guide](./documentation/API_MultiCLIA_Guideline.md).
+Your settings, notes, models and API keys live in `~/.multiclia` (or the folder in `MULTICLIA_HOME`), so MultiCLIA behaves the same whichever folder you start it from. Keys are optional: weather and web search work without one, and DeepL is used only when its key is set; see the [API guide](./documentation/API_MultiCLIA_Guideline.md).
 
 ## Commands
 
@@ -161,7 +161,7 @@ ai.add claude claude -p --mcp-config ~/.multiclia/self-mcp.json --allowedTools m
 ai.ask which ports are open here, and what is the weather in Prague?
 ```
 
-Only built-in actions that read or look things up are served: time and calendar, network checks (`ip`, `ports`, `ping`, `trace`, `dns`, `interfaces`, `stats`, `http` GET), system info (`settings.memory`, `settings.cpu`, `settings.java`, `settings.appearance`), `crypto.hash`, `crypto.password`, `qr.make`, `weather.city`, `banner.draw`, `translate.text`, `notify.send`, `web.read`, `calc.eval` and `calc.convert`. Nothing that changes your computer is served (no `files.write`, `clipboard.copy`, `notes.add`, `notify.remind`, no shell, no `settings.color`), and nothing that reads your private data either: no `files.*`, `clipboard.*` or `notes.*`, no `apps.*`, `ai.*` or external apps. Any MCP client can use `java -jar MultiCLIA-jar-with-dependencies.jar --mcp` the same way.
+Only built-in actions that read or look things up are served: time and calendar, network checks (`ip`, `ports`, `ping`, `trace`, `dns`, `interfaces`, `stats`, `http` GET), system info (`settings.memory`, `settings.cpu`, `settings.java`, `settings.appearance`), `crypto.hash`, `crypto.password`, `qr.make`, `weather.city`, `banner.draw`, `translate.text`, `notify.send`, `web.search`, `web.read`, `calc.eval` and `calc.convert`. Nothing that changes your computer is served (no `files.write`, `clipboard.copy`, `notes.add`, `notify.remind`, no shell, no `settings.color`), and nothing that reads your private data either: no `files.*`, `clipboard.*` or `notes.*`, no `apps.*`, `ai.*` or external apps. Any MCP client can use `java -jar MultiCLIA-jar-with-dependencies.jar --mcp` the same way.
 
 ### Ask or give a task
 
@@ -311,7 +311,7 @@ src/main/java/
 - **java.net.http**: HTTP for the weather, web pages and local models
 - **ZXing**: QR codes
 - **DeepL Java**: translation when a DeepL key is set
-- **JUnit 5** and **Mockito**: 461 tests; GitHub Actions on macOS, Linux and Windows
+- **JUnit 5** and **Mockito**: 488 tests; GitHub Actions on macOS, Linux and Windows
 
 ## Documentation
 

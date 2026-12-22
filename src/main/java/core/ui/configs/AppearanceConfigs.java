@@ -45,6 +45,13 @@ public class AppearanceConfigs {
         saveConfig();
     }
 
+    public static String getWebSource() { return config.webSource == null ? "auto" : config.webSource; }
+
+    public static void setWebSource(String source) {
+        config.webSource = source;
+        saveConfig();
+    }
+
     public static final int DEFAULT_BORDER_WIDTH = 62;
 
     public static void setMainColor(int color) {

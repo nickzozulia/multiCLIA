@@ -1,0 +1,19 @@
+{
+  "results": [
+    {
+      "title": "JDK 25 Release Notes",
+      "url": "https://www.oracle.com/java/technologies/javase/25-relnote-issues.html",
+      "content": "These notes describe important changes,\n  enhancements, removed APIs and features in JDK 25."
+    },
+    {
+      "title": "",
+      "url": "https://openjdk.org/projects/jdk/25/",
+      "content": "JDK 25 reached General Availability on 16 September 2025."
+    },
+    {
+      "title": "No link",
+      "url": "",
+      "content": "dropped"
+    }
+  ]
+}

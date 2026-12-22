@@ -1,11 +1,12 @@
 # API keys
 
-Two tools can use an API key. Both work without one, and so does everything else in MultiCLIA, including the AI assistant.
+Three tools can use an API key. All of them work without one, and so does everything else in MultiCLIA, including the AI assistant.
 
 | Key | Tool | Without it |
 |---|---|---|
 | `OPEN_WEATHER_API_KEY` | `weather.city` | Weather comes from [wttr.in](https://wttr.in), which needs no key |
 | `DEEPL_API_KEY` | `translate.text` | Translation uses your local AI model, if one is connected |
+| `OLLAMA_API_KEY` | `web.search` | Search goes to DuckDuckGo, which often blocks automated searches |
 
 ## Where keys go
 
@@ -39,6 +40,24 @@ Which source is used depends on `weather.source` (or **weather → source**):
 | `wttr` | Always wttr.in, even when the key is set |
 
 Every answer names its source and the place it found, such as `(Mala Strana, Czech Republic, via wttr.in)`. wttr.in is a free service run by one person: it can be busy, and for a name it does not know it may answer with a nearby place, so check the place in the answer.
+
+## Ollama web search
+
+1. Sign in or sign up at [ollama.com](https://ollama.com). A free account is enough.
+2. Open [ollama.com/settings/keys](https://ollama.com/settings/keys) and create a key.
+3. Add it to `.env` as `OLLAMA_API_KEY` and try `web.search java 25 release notes`.
+
+The key is only for search on ollama.com. Local models in Ollama do not need it, and MultiCLIA sends it nowhere else. The free plan has a search limit that Ollama does not publish; when it is reached, MultiCLIA says so.
+
+Which source is used depends on `web.source` (or **web** → `source`):
+
+| Source | Uses |
+|---|---|
+| `auto` (default) | Ollama web search when the key is set, DuckDuckGo when it is not |
+| `ollama` | Always Ollama; without the key, search asks for it |
+| `duckduckgo` | Always DuckDuckGo, even when the key is set |
+
+DuckDuckGo has no API for programs: MultiCLIA reads its plain HTML page, and DuckDuckGo often answers automated searches with a bot check instead of results. MultiCLIA then says it was blocked; wait a few minutes or add the Ollama key. Search results are titles, links and short texts; the AI reads a whole page with `web.read`.
 
 ## DeepL
 

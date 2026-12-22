@@ -63,7 +63,9 @@ class BuiltInActionsTest {
                 "notes.remove <number>",
                 "notify.send <text...>",
                 "notify.remind <in> <text...>",
+                "web.search <query...>",
                 "web.read <url>",
+                "web.source <source>",
                 "calc.eval <expression...>",
                 "calc.convert <value> <from> <to>"), usages);
     }

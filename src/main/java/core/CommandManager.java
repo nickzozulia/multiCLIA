@@ -33,6 +33,7 @@ public class CommandManager {
     static {
         apiKeyNames.add("DEEPL_API_KEY");
         apiKeyNames.add("OPEN_WEATHER_API_KEY");
+        apiKeyNames.add("OLLAMA_API_KEY");
     }
 
     public static void httpRequest(String userUri,

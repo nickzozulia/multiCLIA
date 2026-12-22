@@ -200,7 +200,7 @@ public class SettingsPage extends Page {
 
         if (input.equals("yes") || input.equals("y")) {
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor())
-                            + "Enter key name [OPEN_WEATHER_API_KEY | DEEPL_API_KEY]: ");
+                            + "Enter key name [" + String.join(" | ", apiKeyNames) + "]: ");
 
             String keyName = readLine().trim();
 

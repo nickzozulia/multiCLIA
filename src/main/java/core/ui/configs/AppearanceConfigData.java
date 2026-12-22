@@ -21,4 +21,6 @@ public class AppearanceConfigData {
     public String searchingArrow = "> ";
 
     public String weatherSource = "auto";
+
+    public String webSource = "auto";
 }
