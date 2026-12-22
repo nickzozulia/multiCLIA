@@ -1,5 +1,7 @@
 package core.bench;
 
+import core.agent.Usage;
+
 import java.io.IOException;
 import java.util.List;
 
@@ -9,5 +11,5 @@ public interface BenchRunner {
 
     Result run(BenchTask task) throws IOException;
 
-    record Result(List<BenchTask.Call> calls, int modelCalls, String note, List<String> transcript) {}
+    record Result(List<BenchTask.Call> calls, int modelCalls, String note, List<String> transcript, Usage usage) {}
 }

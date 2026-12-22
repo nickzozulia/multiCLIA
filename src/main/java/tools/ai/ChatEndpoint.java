@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import core.agent.Usage;
 
 import java.io.IOException;
 import java.net.ConnectException;
@@ -16,6 +17,7 @@ import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 public final class ChatEndpoint implements ChatModel {
 
@@ -26,6 +28,10 @@ public final class ChatEndpoint implements ChatModel {
         public static Message user(String content) { return new Message("user", content); }
         public static Message assistant(String content) { return new Message("assistant", content); }
     }
+
+    public record Answer(String text, Usage usage) {}
+
+    public record Memory(long bytes, long vramBytes) {}
 
     static final int CONTEXT_TOKENS = 16_384;
     static final int MAX_JSON_TOKENS = 2_048;
@@ -76,6 +82,10 @@ public final class ChatEndpoint implements ChatModel {
     }
 
     public String reply(List<Message> messages, JsonNode schema, Boolean think, Duration wait) throws IOException {
+        return answer(messages, schema, think, wait).text();
+    }
+
+    public Answer answer(List<Message> messages, JsonNode schema, Boolean think, Duration wait) throws IOException {
         String body = requestBody(protocol(), model, messages, schema, think);
         HttpRequest request = HttpRequest.newBuilder(url())
                 .timeout(wait)
@@ -84,6 +94,7 @@ public final class ChatEndpoint implements ChatModel {
                 .build();
 
         HttpResponse<String> response;
+        long start = System.nanoTime();
         try {
             response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (ConnectException e) {
@@ -97,7 +108,55 @@ public final class ChatEndpoint implements ChatModel {
             if (e.getCause() instanceof ConnectException) throw new IOException(unreachable());
             throw e;
         }
-        return answerOf(protocol(), model, response.statusCode(), response.body());
+        long wall = System.nanoTime() - start;
+        String text = answerOf(protocol(), model, response.statusCode(), response.body());
+        return new Answer(text, usageOf(protocol(), response.body(), wall));
+    }
+
+    public Optional<Memory> memory() {
+        if (protocol() != Protocol.OLLAMA) return Optional.empty();
+        String base = endpoint.toString().replaceAll("/+$", "");
+        HttpRequest request = HttpRequest.newBuilder(URI.create(base + "/api/ps")).timeout(Duration.ofSeconds(5)).GET().build();
+        try {
+            HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            return response.statusCode() == 200 ? memoryOf(model, response.body()) : Optional.empty();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Optional.empty();
+        } catch (IOException e) {
+            return Optional.empty();
+        }
+    }
+
+    static Optional<Memory> memoryOf(String model, String body) {
+        try {
+            for (JsonNode loaded : MAPPER.readTree(body).path("models")) {
+                if (model.equals(loaded.path("name").asText()) || model.equals(loaded.path("model").asText())) {
+                    return Optional.of(new Memory(loaded.path("size").asLong(), loaded.path("size_vram").asLong()));
+                }
+            }
+        } catch (JsonProcessingException e) {
+            return Optional.empty();
+        }
+        return Optional.empty();
+    }
+
+    static Usage usageOf(Protocol protocol, String body, long wallNanos) {
+        JsonNode root;
+        try {
+            root = MAPPER.readTree(body);
+        } catch (JsonProcessingException e) {
+            return new Usage(0, 0, 0, wallNanos);
+        }
+        if (protocol == Protocol.OLLAMA) {
+            long generation = root.path("eval_duration").asLong(0);
+            long total = root.path("total_duration").asLong(0);
+            return new Usage(root.path("prompt_eval_count").asLong(0), root.path("eval_count").asLong(0),
+                    generation, total > 0 ? total : wallNanos);
+        }
+        JsonNode usage = root.path("usage");
+        long output = usage.path("completion_tokens").asLong(0);
+        return new Usage(usage.path("prompt_tokens").asLong(0), output, output > 0 ? wallNanos : 0, wallNanos);
     }
 
     public void warmUp(List<Message> messages) throws IOException {
