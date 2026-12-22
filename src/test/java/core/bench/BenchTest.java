@@ -115,4 +115,33 @@ class BenchTest {
         assertEquals(2, run.modelCalls());
         assertEquals(10, run.usage().promptTokens());
     }
+
+    @Test
+    void wrongFinalAnswerFailsTheRun() {
+        BenchTask quiz = new BenchTask("quiz", "2+2?", null, java.util.Map.of(), false, List.of(BenchTask.has("4")));
+        BenchRunner says = new BenchRunner() {
+            int call;
+            @Override public String name() { return "fake"; }
+            @Override public Result run(BenchTask task) {
+                return new Result(List.of(), 1, "done", List.of(), Usage.NONE, call++ == 0 ? "It is 4." : "It is 5.");
+            }
+        };
+
+        TaskRun right = Bench.runTask(says, quiz, 1);
+        TaskRun wrong = Bench.runTask(says, quiz, 2);
+
+        assertTrue(right.passed());
+        assertEquals("answer 'It is 5.', expected contains 4 ⟵ [] (done)", wrong.problem());
+    }
+
+    @Test
+    void stepsAreJudgedBeforeTheAnswer() {
+        BenchTask task = new BenchTask("t", "g", List.of(BenchTask.step("time.now")), java.util.Map.of(), false, List.of(BenchTask.has("x")));
+        BenchRunner none = new BenchRunner() {
+            @Override public String name() { return "fake"; }
+            @Override public Result run(BenchTask t) { return new Result(List.of(), 1, "done", List.of(), Usage.NONE, "y"); }
+        };
+
+        assertTrue(Bench.runTask(none, task, 1).problem().startsWith("0 actions instead of 1"));
+    }
 }

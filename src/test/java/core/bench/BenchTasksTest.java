@@ -68,7 +68,8 @@ class BenchTasksTest {
         assertEquals("Expected an object with a \"tasks\" list", errorOf("[]"));
         assertEquals("The \"tasks\" list is empty", errorOf("{\"tasks\": []}"));
         assertEquals("task 1: \"id\" must be a non-empty text", errorOf(one("{\"goal\": \"g\"}")));
-        assertEquals("task 1 (a): \"steps\" must be a non-empty list", errorOf(one("{\"id\": \"a\", \"goal\": \"g\", \"steps\": []}")));
+        assertEquals("task 1 (a): give \"steps\", \"answer\" or both", errorOf(one("{\"id\": \"a\", \"goal\": \"g\"}")));
+        assertEquals("task 1 (a): \"steps\" must be a list (empty means: no actions allowed)", errorOf(one("{\"id\": \"a\", \"goal\": \"g\", \"steps\": {}}")));
         assertEquals("task 1 (a) step 1 argument 1: unknown check \"like\"",
                 errorOf(one("{\"id\": \"a\", \"goal\": \"g\", \"steps\": [{\"action\": \"x.y\", \"args\": [{\"like\": \"z\"}]}]}")));
         assertTrue(errorOf(one("{\"id\": \"a\", \"goal\": \"g\", \"steps\": [{\"action\": \"x.y\", \"args\": [\"Prague\"]}]}"))
@@ -93,5 +94,83 @@ class BenchTasksTest {
                 errorOf(one(start + "{\"x.y\": {\"cases\": [{\"then\": \"t\"}], \"else\": \"e\"}}}")));
         assertEquals("task 1 (a) stub x.y: \"else\" must be a text",
                 errorOf(one(start + "{\"x.y\": {\"cases\": [{\"is\": \"k\", \"then\": \"t\"}]}}}")));
+    }
+
+    @Test
+    void answerChecksAllMustHold() throws IOException {
+        BenchTask task = BenchTasks.parse(one("""
+                {"id": "m", "goal": "17 * 23?", "answer": [{"matches": "\\\\b391\\\\b"}, {"not": {"has": "392"}}]}""")).get(0);
+
+        assertFalse(task.checksSteps());
+        assertNull(task.mismatch(List.of(new BenchTask.Call("calc.eval", List.of("17*23")))));
+        assertNull(task.answerMismatch("17 × 23 = **391**"));
+        assertEquals("answer '3910', expected matches /\\b391\\b/", task.answerMismatch("3910"));
+        assertEquals("answer '391, not 392', expected not contains 392", task.answerMismatch("391, not 392"));
+        assertEquals("no final answer", task.answerMismatch(null));
+    }
+
+    @Test
+    void emptyStepsMeanNoActionsAllowed() throws IOException {
+        BenchTask task = BenchTasks.parse(one("{\"id\": \"c\", \"goal\": \"Capital?\", \"steps\": [], \"answer\": {\"has\": \"canberra\"}}")).get(0);
+
+        assertTrue(task.checksSteps());
+        assertNull(task.mismatch(List.of()));
+        assertEquals("1 actions instead of 0", task.mismatch(List.of(new BenchTask.Call("web.search", List.of("x")))));
+        assertNull(task.answerMismatch("It is Canberra."));
+    }
+
+    @Test
+    void taskWithoutAnswerChecksAcceptsAnyReply() throws IOException {
+        BenchTask task = BenchTasks.parse(one("{\"id\": \"t\", \"goal\": \"g\", \"steps\": [{\"action\": \"time.now\"}]}")).get(0);
+
+        assertNull(task.answerMismatch(null));
+        assertNull(task.answerMismatch("whatever"));
+    }
+
+    @Test
+    void hardCanBeSetOrComesFromTheId() throws IOException {
+        List<BenchTask> tasks = BenchTasks.parse("""
+                {"tasks": [{"id": "a", "goal": "g", "hard": true, "answer": {"any": true}},
+                           {"id": "hard-b", "goal": "g", "answer": {"any": true}},
+                           {"id": "hard-c", "goal": "g", "hard": false, "answer": {"any": true}}]}""");
+
+        assertEquals(List.of(true, true, false), tasks.stream().map(BenchTask::hard).toList());
+        assertEquals("task 1 (a): \"hard\" must be true or false", errorOf(one("{\"id\": \"a\", \"goal\": \"g\", \"hard\": \"yes\", \"answer\": {\"any\": true}}")));
+    }
+
+    @Test
+    void badAnswerChecksAreRejected() {
+        assertEquals("task 1 (a) answer: bad regex \"(\": Unclosed group",
+                errorOf(one("{\"id\": \"a\", \"goal\": \"g\", \"answer\": {\"matches\": \"(\"}}")));
+        assertEquals("task 1 (a) answer: \"maybe\" makes no sense for an answer",
+                errorOf(one("{\"id\": \"a\", \"goal\": \"g\", \"answer\": {\"maybe\": {\"has\": \"x\"}}}")));
+        assertEquals("task 1 (a) answer: the list is empty", errorOf(one("{\"id\": \"a\", \"goal\": \"g\", \"answer\": []}")));
+    }
+
+    @Test
+    void unknownActionsAreListedFromStepsAndStubs() throws IOException {
+        List<BenchTask> tasks = BenchTasks.parse("""
+                {"tasks": [{"id": "a", "goal": "g", "steps": [{"action": "time.now"}, {"action": "time.nwo"}]},
+                           {"id": "b", "goal": "g", "answer": {"any": true}, "stubs": {"web.serch": "x"}}]}""");
+
+        assertEquals("Unknown actions in the tasks (see help for the list): a: time.nwo, b: web.serch",
+                BenchTasks.unknownActions(tasks, List.of("time.now", "web.search")));
+        assertNull(BenchTasks.unknownActions(tasks.subList(0, 1), List.of("time.now", "time.nwo")));
+    }
+
+    @Test
+    void nameComesFromTheFileOrTheFallback() {
+        assertEquals("quiz", BenchTasks.name("{\"name\": \" quiz \", \"tasks\": []}", "file"));
+        assertEquals("file", BenchTasks.name("{\"tasks\": []}", "file"));
+        assertEquals("file", BenchTasks.name("{\"name\": 5}", "file"));
+        assertEquals("file", BenchTasks.name("not json", "file"));
+    }
+
+    @Test
+    void regexIgnoresCaseAndSpansLines() {
+        BenchTask.Check check = BenchTask.matches("capital.*canberra");
+
+        assertTrue(check.matches("The CAPITAL\nis Canberra"));
+        assertFalse(check.matches("Canberra is the capital"));
     }
 }

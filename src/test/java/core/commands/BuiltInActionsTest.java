@@ -69,6 +69,7 @@ class BuiltInActionsTest {
                 "calc.eval <expression...>",
                 "calc.convert <value> <from> <to>",
                 "bench.run <models...>",
+                "bench.init [file]",
                 "bench.list",
                 "bench.folder [folder]",
                 "bench.export [options...]"), usages);

@@ -37,10 +37,10 @@ class BenchAppTest {
                 assertThrows(IllegalArgumentException.class, () -> BenchApp.Request.parse("m --runs x")).getMessage());
         assertEquals("--runs needs a value",
                 assertThrows(IllegalArgumentException.class, () -> BenchApp.Request.parse("m --runs")).getMessage());
-        assertEquals("Unknown option --fast. Use --runs N or --tasks agent",
+        assertEquals("Unknown option --fast. Use --runs N or --tasks agent|file.json",
                 assertThrows(IllegalArgumentException.class, () -> BenchApp.Request.parse("m --fast")).getMessage());
-        assertTrue(assertThrows(IllegalArgumentException.class, () -> BenchApp.Request.parse("m --tasks mine"))
-                .getMessage().startsWith("Unknown task set 'mine'"));
+        assertEquals("mine.json", BenchApp.Request.parse("m --tasks mine.json").tasks());
+        assertEquals("agent", BenchApp.Request.parse("m --tasks AGENT").tasks());
         assertEquals("At most 8 models at a time",
                 assertThrows(IllegalArgumentException.class, () -> BenchApp.Request.parse("a b c d e f g h i")).getMessage());
     }
@@ -127,5 +127,66 @@ class BenchAppTest {
 
         assertTrue(java.nio.file.Files.isRegularFile(root.resolve("20261223-101500").resolve("report.html")));
         assertTrue(BenchApp.list(root).startsWith("Saved bench runs (" + root + "):"));
+    }
+
+    private static final ActionCatalog CATALOG = ActionCatalog.of(CommandHandler.createRegistry());
+
+    @Test
+    void initWritesATemplateThatLoadsAgainstTheRealActions() throws Exception {
+        java.nio.file.Path work = java.nio.file.Files.createTempDirectory("work");
+
+        String reply = BenchApp.init("bench-tasks.json", work);
+        BenchApp.TaskSet set = BenchApp.TaskSet.load("bench-tasks.json", work, CATALOG);
+
+        assertEquals("Wrote " + work.resolve("bench-tasks.json") + " with 4 example tasks."
+                + "\nEdit it, then run: bench.run qwen3:8b --tasks bench-tasks.json", reply);
+        assertEquals("my-tasks", set.name());
+        assertEquals(4, set.tasks().size());
+        assertEquals(1, set.tasks().stream().filter(core.bench.BenchTask::hard).count());
+        assertNotNull(set.json());
+    }
+
+    @Test
+    void initDoesNotOverwrite() throws Exception {
+        java.nio.file.Path work = java.nio.file.Files.createTempDirectory("work");
+        java.nio.file.Files.writeString(work.resolve("mine.json"), "keep");
+
+        Exception error = assertThrows(IllegalArgumentException.class, () -> BenchApp.init("mine.json", work));
+
+        assertEquals(work.resolve("mine.json") + " already exists. Pick another name: bench.init my-tasks.json", error.getMessage());
+        assertEquals("keep", java.nio.file.Files.readString(work.resolve("mine.json")));
+    }
+
+    @Test
+    void builtInTaskSetNeedsNoFile() throws Exception {
+        BenchApp.TaskSet set = BenchApp.TaskSet.load("agent", java.nio.file.Path.of("/nowhere"), CATALOG);
+
+        assertEquals("agent", set.name());
+        assertEquals(30, set.tasks().size());
+        assertNull(set.json());
+    }
+
+    @Test
+    void taskFileWithoutNameIsNamedAfterTheFile() throws Exception {
+        java.nio.file.Path work = java.nio.file.Files.createTempDirectory("work");
+        java.nio.file.Files.writeString(work.resolve("quiz.json"),
+                "{\"tasks\": [{\"id\": \"q\", \"goal\": \"2+2?\", \"answer\": {\"has\": \"4\"}}]}");
+
+        assertEquals("quiz", BenchApp.TaskSet.load("quiz.json", work, CATALOG).name());
+    }
+
+    @Test
+    void badTaskFilesSayWhatIsWrong() throws Exception {
+        java.nio.file.Path work = java.nio.file.Files.createTempDirectory("work");
+        java.nio.file.Files.writeString(work.resolve("typo.json"),
+                "{\"tasks\": [{\"id\": \"w\", \"goal\": \"g\", \"steps\": [{\"action\": \"weather.cty\"}]}]}");
+        java.nio.file.Files.writeString(work.resolve("broken.json"), "{\"tasks\": [{\"id\": \"w\"}]}");
+
+        assertEquals("typo.json: Unknown actions in the tasks (see help for the list): w: weather.cty",
+                assertThrows(IllegalArgumentException.class, () -> BenchApp.TaskSet.load("typo.json", work, CATALOG)).getMessage());
+        assertEquals("broken.json: task 1 (w): \"goal\" must be a non-empty text",
+                assertThrows(IllegalArgumentException.class, () -> BenchApp.TaskSet.load("broken.json", work, CATALOG)).getMessage());
+        assertEquals("No tasks file " + work.resolve("none.json") + ". Use --tasks agent, or create one with bench.init",
+                assertThrows(IllegalArgumentException.class, () -> BenchApp.TaskSet.load("none.json", work, CATALOG)).getMessage());
     }
 }
