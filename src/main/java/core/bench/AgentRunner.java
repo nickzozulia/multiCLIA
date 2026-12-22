@@ -1,4 +1,4 @@
-package eval;
+package core.bench;
 
 import core.agent.ActionCatalog;
 import core.agent.Chat;
@@ -8,12 +8,12 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-final class ReactRunner implements Runner {
+public final class AgentRunner implements BenchRunner {
 
     private final Chat model;
     private final ActionCatalog catalog;
 
-    ReactRunner(Chat model, ActionCatalog catalog) {
+    public AgentRunner(Chat model, ActionCatalog catalog) {
         this.model = model;
         this.catalog = catalog;
     }
@@ -24,7 +24,7 @@ final class ReactRunner implements Runner {
     }
 
     @Override
-    public Result run(EvalTask task) throws IOException {
+    public Result run(BenchTask task) throws IOException {
         List<String> transcript = new ArrayList<>();
         Chat recording = (messages, schema) -> {
             String reply = model.reply(messages, schema);
@@ -32,11 +32,11 @@ final class ReactRunner implements Runner {
             return reply;
         };
         StepLoop.Outcome outcome = new StepLoop(recording, catalog,
-                (action, args) -> task.output(new EvalTask.Call(action, List.copyOf(args))),
+                (action, args) -> task.output(new BenchTask.Call(action, List.copyOf(args))),
                 (action, args) -> true,
                 (action, args) -> { }).run(task.goal());
-        List<EvalTask.Call> calls = outcome.succeeded().stream()
-                .map(step -> new EvalTask.Call(step.action(), step.args())).toList();
+        List<BenchTask.Call> calls = outcome.succeeded().stream()
+                .map(step -> new BenchTask.Call(step.action(), step.args())).toList();
         return new Result(calls, outcome.modelCalls(), outcome.finished() ? "done" : outcome.note(), transcript);
     }
 }

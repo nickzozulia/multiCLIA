@@ -1,5 +1,8 @@
 package eval;
 
+import core.bench.BenchRunner;
+import core.bench.BenchTask;
+
 import core.agent.ActionCatalog;
 import core.agent.Chat;
 import core.agent.PlanRunner;
@@ -9,7 +12,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-final class PlanRunnerB implements Runner {
+final class PlanRunnerB implements BenchRunner {
 
     private final Chat chat;
     private final ActionCatalog catalog;
@@ -25,7 +28,7 @@ final class PlanRunnerB implements Runner {
     }
 
     @Override
-    public Result run(EvalTask task) throws IOException {
+    public Result run(BenchTask task) throws IOException {
         int[] modelCalls = {0};
         Chat counting = (messages, schema) -> {
             modelCalls[0]++;
@@ -38,9 +41,9 @@ final class PlanRunnerB implements Runner {
             transcript.add("invalid: " + planned.problems());
             return new Result(List.of(), modelCalls[0], "invalid plan", transcript);
         }
-        List<EvalTask.Call> calls = new ArrayList<>();
+        List<BenchTask.Call> calls = new ArrayList<>();
         PlanRunner runner = new PlanRunner(catalog, (action, args) -> {
-            EvalTask.Call call = new EvalTask.Call(action, List.copyOf(args));
+            BenchTask.Call call = new BenchTask.Call(action, List.copyOf(args));
             calls.add(call);
             return task.output(call);
         }, Planner.asker(counting), (number, step, args) -> true);

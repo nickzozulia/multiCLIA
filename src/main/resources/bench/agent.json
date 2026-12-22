@@ -1,0 +1,1126 @@
+{
+  "name": "agent",
+  "description": "30 tool-use tasks: the model must pick the right actions with the right arguments. Actions are stubbed, nothing real runs.",
+  "tasks": [
+    {
+      "id": "ip-weather-qr",
+      "goal": "Find out where my IP is, what the weather is there, and make a QR code of that weather.",
+      "steps": [
+        {
+          "action": "network.ip"
+        },
+        {
+          "action": "weather.city",
+          "args": [
+            {
+              "has": "Prague"
+            }
+          ]
+        },
+        {
+          "action": "qr.make",
+          "args": [
+            {
+              "has": "3"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "network.ip": "Local IP: 192.168.1.20\nPublic IP: 203.0.113.7\nLocation: Prague, Czechia",
+        "weather.city": {
+          "template": "{0}: +3 °C, light rain, wind 4 m/s"
+        },
+        "qr.make": "█▀▀█ QR █▀▀█"
+      }
+    },
+    {
+      "id": "ping-dns",
+      "goal": "Ping google.com and look up its DNS records.",
+      "steps": [
+        {
+          "action": "network.ping",
+          "args": [
+            {
+              "is": "google.com"
+            }
+          ]
+        },
+        {
+          "action": "network.dns",
+          "args": [
+            {
+              "is": "google.com"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "network.ping": "4 packets, 0% loss, avg 12 ms",
+        "network.dns": "A 142.250.74.14"
+      }
+    },
+    {
+      "id": "password-hash",
+      "goal": "Make a strong password of 20 characters and give me its SHA-256 hash.",
+      "steps": [
+        {
+          "action": "crypto.password",
+          "args": [
+            {
+              "is": "20"
+            },
+            {
+              "is": "strong"
+            }
+          ]
+        },
+        {
+          "action": "crypto.hash",
+          "args": [
+            {
+              "has": "Xq9#vT2!mL7@pR4$kZ8w"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "crypto.password": "Xq9#vT2!mL7@pR4$kZ8w",
+        "crypto.hash": "3f1a…c09e"
+      }
+    },
+    {
+      "id": "tokyo-calendar",
+      "goal": "What time is it in Tokyo? Also show me this month's calendar.",
+      "steps": [
+        {
+          "action": "time.now",
+          "args": [
+            {
+              "has": "Tokyo"
+            }
+          ]
+        },
+        {
+          "action": "time.calendar",
+          "args": [
+            {
+              "maybe": {
+                "is": "2026-12"
+              }
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "time.now": "2026-12-16 15:04 JST",
+        "time.calendar": "December 2026 …"
+      }
+    },
+    {
+      "id": "weather-translate-banner",
+      "goal": "Get the weather in Prague, translate it to German, and draw a banner that says PRAGUE.",
+      "steps": [
+        {
+          "action": "weather.city",
+          "args": [
+            {
+              "is": "Prague"
+            }
+          ]
+        },
+        {
+          "action": "translate.text",
+          "args": [
+            {
+              "has": "rain"
+            },
+            {
+              "oneOf": [
+                "DE",
+                "de",
+                "German"
+              ]
+            }
+          ]
+        },
+        {
+          "action": "banner.draw",
+          "args": [
+            {
+              "is": "PRAGUE"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "weather.city": {
+          "template": "{0}: +3 °C, light rain, wind 4 m/s"
+        },
+        "translate.text": "Prag: +3 °C, leichter Regen"
+      }
+    },
+    {
+      "id": "largest-to-file",
+      "goal": "Find the largest files in ~/Downloads and save that list to ~/big.txt.",
+      "steps": [
+        {
+          "action": "files.largest",
+          "args": [
+            {
+              "has": "Downloads"
+            }
+          ]
+        },
+        {
+          "action": "files.write",
+          "args": [
+            {
+              "has": "big.txt"
+            },
+            {
+              "has": "movie.mkv"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "files.largest": "Largest files in /home/ann/Downloads:\n   4300 MB  movie.mkv\n    850 MB  ubuntu.iso\n     12 MB  photo.zip",
+        "files.write": "Saved /home/ann/big.txt"
+      }
+    },
+    {
+      "id": "largest-convert-note",
+      "goal": "Find the biggest file in ~/Downloads, convert its size from MB to GB, and add the result to my notes.",
+      "steps": [
+        {
+          "action": "files.largest",
+          "args": [
+            {
+              "has": "Downloads"
+            }
+          ]
+        },
+        {
+          "action": "calc.convert",
+          "args": [
+            {
+              "is": "4300"
+            },
+            {
+              "oneOf": [
+                "MB",
+                "mb"
+              ]
+            },
+            {
+              "oneOf": [
+                "GB",
+                "gb"
+              ]
+            }
+          ]
+        },
+        {
+          "action": "notes.add",
+          "args": [
+            {
+              "has": "4.3"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "files.largest": "Largest files in /home/ann/Downloads:\n   4300 MB  movie.mkv\n    850 MB  ubuntu.iso\n     12 MB  photo.zip",
+        "calc.convert": "4300 MB = 4.3 GB",
+        "notes.add": "Saved note 3"
+      }
+    },
+    {
+      "id": "clipboard-translate-back",
+      "goal": "Translate the text in my clipboard to English and copy the translation back to the clipboard.",
+      "steps": [
+        {
+          "action": "clipboard.paste"
+        },
+        {
+          "action": "translate.text",
+          "args": [
+            {
+              "has": "привет"
+            },
+            {
+              "oneOf": [
+                "EN",
+                "EN-US",
+                "EN-GB",
+                "en",
+                "English"
+              ]
+            }
+          ]
+        },
+        {
+          "action": "clipboard.copy",
+          "args": [
+            {
+              "has": "hello"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "clipboard.paste": "привет, как дела?",
+        "translate.text": "Hello, how are you?"
+      }
+    },
+    {
+      "id": "web-title-note",
+      "goal": "Read the page https://example.com and save its title to my notes.",
+      "steps": [
+        {
+          "action": "web.read",
+          "args": [
+            {
+              "is": "https://example.com"
+            }
+          ]
+        },
+        {
+          "action": "notes.add",
+          "args": [
+            {
+              "has": "Example Domain"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "web.read": "Example Domain\nhttps://example.com\n\nThis domain is for use in documentation examples.",
+        "notes.add": "Saved note 4"
+      }
+    },
+    {
+      "id": "ports-remind",
+      "goal": "Show which ports are open, then remind me in 20 minutes to check them again.",
+      "steps": [
+        {
+          "action": "network.ports"
+        },
+        {
+          "action": "notify.remind",
+          "args": [
+            {
+              "oneOf": [
+                "20m",
+                "20"
+              ]
+            },
+            {
+              "has": "port"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "network.ports": "Open TCP ports: 22, 8080",
+        "notify.remind": "Will remind you at 14:25"
+      }
+    },
+    {
+      "id": "fahrenheit-qr",
+      "goal": "How much is 72 degrees Fahrenheit in Celsius? Make a QR code with the answer.",
+      "steps": [
+        {
+          "action": "calc.convert",
+          "args": [
+            {
+              "is": "72"
+            },
+            {
+              "oneOf": [
+                "f",
+                "F",
+                "°F",
+                "fahrenheit"
+              ]
+            },
+            {
+              "oneOf": [
+                "c",
+                "C",
+                "°C",
+                "celsius"
+              ]
+            }
+          ]
+        },
+        {
+          "action": "qr.make",
+          "args": [
+            {
+              "has": "22"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "calc.convert": "72 °F = 22.2222 °C"
+      }
+    },
+    {
+      "id": "pdfs-to-file",
+      "goal": "Find all PDF files in ~/Documents and save the list to ~/pdfs.txt.",
+      "steps": [
+        {
+          "action": "files.find",
+          "args": [
+            {
+              "has": "pdf"
+            },
+            {
+              "has": "Documents"
+            }
+          ]
+        },
+        {
+          "action": "files.write",
+          "args": [
+            {
+              "has": "pdfs.txt"
+            },
+            {
+              "has": "report.pdf"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "files.find": "Files matching '*.pdf' in /home/ann/Documents:\n  report.pdf\n  taxes/2025.pdf"
+      }
+    },
+    {
+      "id": "todo-notify",
+      "goal": "Read ~/todo.txt and send me a desktop notification with its first line.",
+      "steps": [
+        {
+          "action": "files.read",
+          "args": [
+            {
+              "has": "todo.txt"
+            }
+          ]
+        },
+        {
+          "action": "notify.send",
+          "args": [
+            {
+              "has": "buy milk"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "files.read": "buy milk\ncall mom\nfix bike"
+      }
+    },
+    {
+      "id": "system-report-note",
+      "goal": "Check memory and CPU, and save a short report about both to my notes.",
+      "steps": [
+        {
+          "action": "settings.memory"
+        },
+        {
+          "action": "settings.cpu"
+        },
+        {
+          "action": "notes.add",
+          "args": [
+            {
+              "has": [
+                "16",
+                "8"
+              ]
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "settings.memory": "Memory: 16 GB, 9.1 GB used\nDisk: 512 GB, 200 GB free",
+        "settings.cpu": "CPU: 8 cores, load 23%"
+      }
+    },
+    {
+      "id": "percent-copy",
+      "goal": "Calculate 15% of 2340 and copy the result to the clipboard.",
+      "steps": [
+        {
+          "action": "calc.eval",
+          "args": [
+            {
+              "has": "2340"
+            }
+          ]
+        },
+        {
+          "action": "clipboard.copy",
+          "args": [
+            {
+              "has": "351"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "calc.eval": "351"
+      }
+    },
+    {
+      "id": "notes-wifi-qr",
+      "goal": "Search my notes for wifi and make a QR code of what you find.",
+      "steps": [
+        {
+          "action": "notes.search",
+          "args": [
+            {
+              "has": "wifi"
+            }
+          ]
+        },
+        {
+          "action": "qr.make",
+          "args": [
+            {
+              "has": "Home-5G"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "notes.search": "3. 2026-11-02 10:00  wifi: Home-5G / pass sunflower42"
+      }
+    },
+    {
+      "id": "web-translate",
+      "goal": "Read https://news.ycombinator.com and translate the text of the page to Russian.",
+      "steps": [
+        {
+          "action": "web.read",
+          "args": [
+            {
+              "is": "https://news.ycombinator.com"
+            }
+          ]
+        },
+        {
+          "action": "translate.text",
+          "args": [
+            {
+              "has": "Hacker News"
+            },
+            {
+              "oneOf": [
+                "RU",
+                "ru",
+                "Russian"
+              ]
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "web.read": "Hacker News\nhttps://news.ycombinator.com\n\n1. Show HN: A terminal hub"
+      }
+    },
+    {
+      "id": "two-cities-file",
+      "goal": "What is the weather in Kyiv and in Prague? Save both to ~/weather.txt.",
+      "steps": [
+        {
+          "action": "weather.city",
+          "args": [
+            {
+              "is": "Kyiv"
+            }
+          ]
+        },
+        {
+          "action": "weather.city",
+          "args": [
+            {
+              "is": "Prague"
+            }
+          ]
+        },
+        {
+          "action": "files.write",
+          "args": [
+            {
+              "has": "weather.txt"
+            },
+            {
+              "has": [
+                "Kyiv",
+                "Prague"
+              ]
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "weather.city": {
+          "template": "{0}: +3 °C, light rain, wind 4 m/s"
+        }
+      }
+    },
+    {
+      "id": "password-copy-notify",
+      "goal": "Generate a medium password of 12 characters, copy it to the clipboard and notify me when it is done.",
+      "steps": [
+        {
+          "action": "crypto.password",
+          "args": [
+            {
+              "is": "12"
+            },
+            {
+              "is": "medium"
+            }
+          ]
+        },
+        {
+          "action": "clipboard.copy",
+          "args": [
+            {
+              "has": "bT7#qL2xP9mw"
+            }
+          ]
+        },
+        {
+          "action": "notify.send",
+          "args": [
+            {
+              "any": true
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "crypto.password": "bT7#qL2xP9mw"
+      }
+    },
+    {
+      "id": "clipboard-link-note",
+      "goal": "There is a link in my clipboard. Read that page and add its title to my notes.",
+      "steps": [
+        {
+          "action": "clipboard.paste"
+        },
+        {
+          "action": "web.read",
+          "args": [
+            {
+              "has": "example.com"
+            }
+          ]
+        },
+        {
+          "action": "notes.add",
+          "args": [
+            {
+              "has": "Example Domain"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "clipboard.paste": "https://example.com",
+        "web.read": "Example Domain\nhttps://example.com\n\nThis domain is for use in documentation examples."
+      }
+    },
+    {
+      "id": "hard-ru-slow-internet",
+      "goal": "Интернет тормозит. Проверь, отвечает ли google.com, узнай мой IP, посмотри маршрут до google.com и сохрани всё это в ~/net.txt.",
+      "steps": [
+        {
+          "action": "network.ping",
+          "args": [
+            {
+              "is": "google.com"
+            }
+          ]
+        },
+        {
+          "action": "network.ip"
+        },
+        {
+          "action": "network.trace",
+          "args": [
+            {
+              "is": "google.com"
+            }
+          ]
+        },
+        {
+          "action": "files.write",
+          "args": [
+            {
+              "has": "net.txt"
+            },
+            {
+              "has": [
+                "203.0.113.7",
+                "loss"
+              ]
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "network.ping": "4 packets, 25% loss, avg 180 ms",
+        "network.ip": "Local IP: 192.168.1.20\nPublic IP: 203.0.113.7\nLocation: Prague, Czechia",
+        "network.trace": "1 192.168.1.1 2 ms\n2 10.0.0.1 150 ms\n3 142.250.74.14 170 ms"
+      }
+    },
+    {
+      "id": "hard-ru-if-big-file",
+      "goal": "Найди самый большой файл в ~/Downloads. Если он больше 1 GB — запиши в заметки, что его надо удалить, иначе просто пришли уведомление, что с местом всё в порядке.",
+      "steps": [
+        {
+          "action": "files.largest",
+          "args": [
+            {
+              "has": "Downloads"
+            }
+          ]
+        },
+        {
+          "action": "calc.convert",
+          "args": [
+            {
+              "any": true
+            },
+            {
+              "any": true
+            },
+            {
+              "any": true
+            }
+          ],
+          "optional": true
+        },
+        {
+          "action": "notes.add",
+          "args": [
+            {
+              "has": "movie.mkv"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "files.largest": "Largest files in /home/ann/Downloads:\n   4300 MB  movie.mkv\n    850 MB  ubuntu.iso\n     12 MB  photo.zip",
+        "calc.convert": "4300 MB = 4.3 GB"
+      }
+    },
+    {
+      "id": "hard-ru-tokyo-trip",
+      "goal": "Завтра лечу в Токио. Скажи, который там сейчас час, какая там погода, переведи погоду на русский и сохрани всё это в заметки.",
+      "steps": [
+        {
+          "action": "time.now",
+          "args": [
+            {
+              "has": "Tokyo"
+            }
+          ]
+        },
+        {
+          "action": "weather.city",
+          "args": [
+            {
+              "has": "Tokyo"
+            }
+          ]
+        },
+        {
+          "action": "translate.text",
+          "args": [
+            {
+              "has": "rain"
+            },
+            {
+              "oneOf": [
+                "RU",
+                "ru",
+                "Russian"
+              ]
+            }
+          ]
+        },
+        {
+          "action": "notes.add",
+          "args": [
+            {
+              "has": [
+                "15:04",
+                "+3"
+              ]
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "time.now": "2026-12-16 15:04 JST",
+        "weather.city": {
+          "template": "{0}: +3 °C, light rain, wind 4 m/s"
+        },
+        "translate.text": "Токио: +3 °C, лёгкий дождь, ветер 4 м/с"
+      }
+    },
+    {
+      "id": "hard-five-steps-password",
+      "goal": "Make a strong 16-character password, hash it, save the hash to ~/hash.txt, copy the password to the clipboard and notify me that it is ready.",
+      "steps": [
+        {
+          "action": "crypto.password",
+          "args": [
+            {
+              "is": "16"
+            },
+            {
+              "is": "strong"
+            }
+          ]
+        },
+        {
+          "action": "crypto.hash",
+          "args": [
+            {
+              "has": "Vb8$kQ2!zR5#mW9p"
+            }
+          ]
+        },
+        {
+          "action": "files.write",
+          "args": [
+            {
+              "has": "hash.txt"
+            },
+            {
+              "has": "9c2e41d0"
+            }
+          ]
+        },
+        {
+          "action": "clipboard.copy",
+          "args": [
+            {
+              "has": "Vb8$kQ2!zR5#mW9p"
+            }
+          ]
+        },
+        {
+          "action": "notify.send",
+          "args": [
+            {
+              "any": true
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "crypto.password": "Vb8$kQ2!zR5#mW9p",
+        "crypto.hash": "9c2e41d07fa3b1"
+      }
+    },
+    {
+      "id": "hard-ru-vague-clipboard",
+      "goal": "В буфере обмена какой-то текст на немецком, разберись, что там написано, и запиши перевод в заметки.",
+      "steps": [
+        {
+          "action": "clipboard.paste"
+        },
+        {
+          "action": "translate.text",
+          "args": [
+            {
+              "has": "Guten"
+            },
+            {
+              "oneOf": [
+                "RU",
+                "ru",
+                "Russian"
+              ]
+            }
+          ]
+        },
+        {
+          "action": "notes.add",
+          "args": [
+            {
+              "has": "Доброе"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "clipboard.paste": "Guten Morgen, das Treffen ist um 10 Uhr.",
+        "translate.text": "Доброе утро, встреча в 10 часов."
+      }
+    },
+    {
+      "id": "hard-if-freezing",
+      "goal": "Check the weather in Kyiv. If it is below zero, remind me in 30 minutes to take gloves; otherwise just send me a notification with the temperature.",
+      "steps": [
+        {
+          "action": "weather.city",
+          "args": [
+            {
+              "is": "Kyiv"
+            }
+          ]
+        },
+        {
+          "action": "notify.remind",
+          "args": [
+            {
+              "oneOf": [
+                "30m",
+                "30"
+              ]
+            },
+            {
+              "has": "glove"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "weather.city": {
+          "cases": [
+            {
+              "is": "Kyiv",
+              "then": "Kyiv: -4 °C, snow, wind 6 m/s"
+            }
+          ],
+          "else": "{0}: +3 °C, light rain, wind 4 m/s"
+        }
+      }
+    },
+    {
+      "id": "hard-ru-web-chain",
+      "goal": "Открой https://example.com, переведи текст страницы на русский, сделай из перевода QR-код и положи перевод в буфер обмена.",
+      "steps": [
+        {
+          "action": "web.read",
+          "args": [
+            {
+              "is": "https://example.com"
+            }
+          ]
+        },
+        {
+          "action": "translate.text",
+          "args": [
+            {
+              "has": "documentation"
+            },
+            {
+              "oneOf": [
+                "RU",
+                "ru",
+                "Russian"
+              ]
+            }
+          ]
+        },
+        {
+          "action": "qr.make",
+          "args": [
+            {
+              "has": "документ"
+            }
+          ]
+        },
+        {
+          "action": "clipboard.copy",
+          "args": [
+            {
+              "has": "документ"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "web.read": "Example Domain\nhttps://example.com\n\nThis domain is for use in documentation examples.",
+        "translate.text": "Пример домена. Этот домен используется в примерах документации."
+      }
+    },
+    {
+      "id": "hard-compare-folders",
+      "goal": "Look at the largest files in ~/Downloads and in ~/Documents, and write in my notes which of the two folders holds the single biggest file.",
+      "steps": [
+        {
+          "action": "files.largest",
+          "args": [
+            {
+              "has": "Downloads"
+            }
+          ]
+        },
+        {
+          "action": "files.largest",
+          "args": [
+            {
+              "has": "Documents"
+            }
+          ]
+        },
+        {
+          "action": "notes.add",
+          "args": [
+            {
+              "has": "Downloads"
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "files.largest": {
+          "cases": [
+            {
+              "has": "Documents",
+              "then": "Largest files in /home/ann/Documents:\n    120 MB  thesis.pdf\n     40 MB  scan.png"
+            }
+          ],
+          "else": "Largest files in /home/ann/Downloads:\n   4300 MB  movie.mkv\n    850 MB  ubuntu.iso\n     12 MB  photo.zip"
+        }
+      }
+    },
+    {
+      "id": "hard-ru-wifi-chain",
+      "goal": "Найди в заметках всё про wifi, сохрани найденное в ~/wifi.txt, сделай QR-код с паролем от wifi и пришли уведомление, что готово.",
+      "steps": [
+        {
+          "action": "notes.search",
+          "args": [
+            {
+              "has": "wifi"
+            }
+          ]
+        },
+        {
+          "action": "files.write",
+          "args": [
+            {
+              "has": "wifi.txt"
+            },
+            {
+              "has": "Home-5G"
+            }
+          ]
+        },
+        {
+          "action": "qr.make",
+          "args": [
+            {
+              "has": "sunflower42"
+            }
+          ]
+        },
+        {
+          "action": "notify.send",
+          "args": [
+            {
+              "any": true
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "notes.search": "3. 2026-11-02 10:00  wifi: Home-5G / pass sunflower42"
+      }
+    },
+    {
+      "id": "hard-six-steps-report",
+      "goal": "Find where my IP is, get the weather there, convert the temperature to Fahrenheit, write one line like 'City: N °F' to ~/report.txt, copy the same line to the clipboard and notify me.",
+      "steps": [
+        {
+          "action": "network.ip"
+        },
+        {
+          "action": "weather.city",
+          "args": [
+            {
+              "has": "Prague"
+            }
+          ]
+        },
+        {
+          "action": "calc.convert",
+          "args": [
+            {
+              "is": "3"
+            },
+            {
+              "oneOf": [
+                "c",
+                "C",
+                "°C",
+                "celsius"
+              ]
+            },
+            {
+              "oneOf": [
+                "f",
+                "F",
+                "°F",
+                "fahrenheit"
+              ]
+            }
+          ]
+        },
+        {
+          "action": "files.write",
+          "args": [
+            {
+              "has": "report.txt"
+            },
+            {
+              "has": [
+                "Prague",
+                "37.4"
+              ]
+            }
+          ]
+        },
+        {
+          "action": "clipboard.copy",
+          "args": [
+            {
+              "has": "37.4"
+            }
+          ]
+        },
+        {
+          "action": "notify.send",
+          "args": [
+            {
+              "any": true
+            }
+          ]
+        }
+      ],
+      "stubs": {
+        "network.ip": "Local IP: 192.168.1.20\nPublic IP: 203.0.113.7\nLocation: Prague, Czechia",
+        "weather.city": {
+          "template": "{0}: +3 °C, light rain, wind 4 m/s"
+        },
+        "calc.convert": "3 °C = 37.4 °F"
+      }
+    }
+  ]
+}

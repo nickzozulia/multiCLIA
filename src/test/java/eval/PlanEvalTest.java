@@ -1,5 +1,10 @@
 package eval;
 
+import core.bench.AgentRunner;
+import core.bench.BenchRunner;
+import core.bench.BenchTask;
+import core.bench.BenchTasks;
+
 import core.agent.ActionCatalog;
 
 import org.junit.jupiter.api.Assumptions;
@@ -35,12 +40,12 @@ class PlanEvalTest {
                 .map(m -> new ChatEndpoint.Message(m.role(), m.content())).toList(), schema, think, Duration.ofSeconds(120));
         ActionCatalog catalog = ActionCatalog.of(core.commands.CommandHandler.createRegistry());
         for (String runnerName : System.getProperty("eval.runner", "B").split(",")) {
-            Runner runner = runnerName.strip().equalsIgnoreCase("A") ? new ReactRunner(model, catalog) : new PlanRunnerB(model, catalog);
+            BenchRunner runner = runnerName.strip().equalsIgnoreCase("A") ? new AgentRunner(model, catalog) : new PlanRunnerB(model, catalog);
             evaluate(runner, catalog, modelName, think, runs, only);
         }
     }
 
-    private static void evaluate(Runner runner, ActionCatalog catalog, String modelName, Boolean think, int runs, List<String> only)
+    private static void evaluate(BenchRunner runner, ActionCatalog catalog, String modelName, Boolean think, int runs, List<String> only)
             throws Exception {
 
         List<String> report = new ArrayList<>();
@@ -53,7 +58,7 @@ class PlanEvalTest {
         int hardTotal = 0;
         long totalMillis = 0;
         int totalModelCalls = 0;
-        for (EvalTask task : EvalTasks.ALL) {
+        for (BenchTask task : BenchTasks.builtIn()) {
             if (!only.isEmpty() && !only.contains(task.id())) continue;
             int taskPassed = 0;
             List<String> failures = new ArrayList<>();
@@ -62,7 +67,7 @@ class PlanEvalTest {
                 String verdict;
                 int modelCalls = 0;
                 try {
-                    Runner.Result result = runner.run(task);
+                    BenchRunner.Result result = runner.run(task);
                     modelCalls = result.modelCalls();
                     String mismatch = task.mismatch(result.calls());
                     verdict = mismatch == null ? null : mismatch + " ⟵ " + result.calls() + " (" + result.note() + ")";
@@ -76,7 +81,7 @@ class PlanEvalTest {
                 totalMillis += (System.nanoTime() - start) / 1_000_000;
                 totalModelCalls += modelCalls;
                 total++;
-                boolean hard = task.id().startsWith("hard-");
+                boolean hard = task.hard();
                 if (hard) hardTotal++;
                 if (verdict == null) {
                     taskPassed++;

@@ -1,5 +1,8 @@
 package eval;
 
+import core.bench.BenchTask;
+import core.bench.BenchTasks;
+
 import core.agent.ActionCatalog;
 
 import org.junit.jupiter.api.Test;
@@ -19,26 +22,26 @@ class EvalTasksTest {
     @Test
     void thirtyTasksWithUniqueIdsTenOfThemHard() {
         Set<String> ids = new HashSet<>();
-        EvalTasks.ALL.forEach(task -> assertTrue(ids.add(task.id()), task.id()));
+        BenchTasks.builtIn().forEach(task -> assertTrue(ids.add(task.id()), task.id()));
         assertEquals(30, ids.size());
         assertEquals(10, ids.stream().filter(id -> id.startsWith("hard-")).count());
     }
 
     @Test
     void optionalStepsMayBeSkipped() {
-        EvalTask task = EvalTasks.ALL.stream().filter(t -> t.id().equals("hard-ru-if-big-file")).findFirst().orElseThrow();
-        EvalTask.Call largest = new EvalTask.Call("files.largest", List.of("~/Downloads"));
-        EvalTask.Call note = new EvalTask.Call("notes.add", List.of("удалить movie.mkv"));
+        BenchTask task = BenchTasks.builtIn().stream().filter(t -> t.id().equals("hard-ru-if-big-file")).findFirst().orElseThrow();
+        BenchTask.Call largest = new BenchTask.Call("files.largest", List.of("~/Downloads"));
+        BenchTask.Call note = new BenchTask.Call("notes.add", List.of("удалить movie.mkv"));
 
         assertNull(task.mismatch(List.of(largest, note)));
-        assertNull(task.mismatch(List.of(largest, new EvalTask.Call("calc.convert", List.of("4300", "MB", "GB")), note)));
-        assertEquals("step 2: notify.send instead of notes.add", task.mismatch(List.of(largest, new EvalTask.Call("notify.send", List.of("ok")))));
+        assertNull(task.mismatch(List.of(largest, new BenchTask.Call("calc.convert", List.of("4300", "MB", "GB")), note)));
+        assertEquals("step 2: notify.send instead of notes.add", task.mismatch(List.of(largest, new BenchTask.Call("notify.send", List.of("ok")))));
     }
 
     @Test
     void expectedStepsUseRealActionsWithFittingArguments() {
-        for (EvalTask task : EvalTasks.ALL) {
-            for (EvalTask.Step step : task.expected()) {
+        for (BenchTask task : BenchTasks.builtIn()) {
+            for (BenchTask.Step step : task.expected()) {
                 ActionCatalog.Entry entry = catalog.find(step.action()).orElseThrow(() -> new AssertionError(task.id() + ": " + step.action()));
                 long required = step.args().stream().filter(arg -> !arg.optional()).count();
                 assertTrue(required >= entry.required() && step.args().size() <= entry.params().size(),
@@ -62,14 +65,14 @@ class EvalTasksTest {
 
     @Test
     void mismatchExplainsTheFirstDifference() {
-        EvalTask task = EvalTasks.ALL.get(0);
+        BenchTask task = BenchTasks.builtIn().get(0);
 
-        assertNull(task.mismatch(List.of(new EvalTask.Call("network.ip", List.of()),
-                new EvalTask.Call("weather.city", List.of("Prague")),
-                new EvalTask.Call("qr.make", List.of("Prague: +3 °C")))));
-        assertEquals("2 actions instead of 3", task.mismatch(List.of(new EvalTask.Call("network.ip", List.of()),
-                new EvalTask.Call("weather.city", List.of("Prague")))));
-        assertEquals("step 2 argument 1: 'Kyiv', expected contains Prague", task.mismatch(List.of(new EvalTask.Call("network.ip", List.of()),
-                new EvalTask.Call("weather.city", List.of("Kyiv")), new EvalTask.Call("qr.make", List.of("3")))));
+        assertNull(task.mismatch(List.of(new BenchTask.Call("network.ip", List.of()),
+                new BenchTask.Call("weather.city", List.of("Prague")),
+                new BenchTask.Call("qr.make", List.of("Prague: +3 °C")))));
+        assertEquals("2 actions instead of 3", task.mismatch(List.of(new BenchTask.Call("network.ip", List.of()),
+                new BenchTask.Call("weather.city", List.of("Prague")))));
+        assertEquals("step 2 argument 1: 'Kyiv', expected contains Prague", task.mismatch(List.of(new BenchTask.Call("network.ip", List.of()),
+                new BenchTask.Call("weather.city", List.of("Kyiv")), new BenchTask.Call("qr.make", List.of("3")))));
     }
 }
