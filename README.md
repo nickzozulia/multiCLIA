@@ -86,6 +86,7 @@ Your settings, notes, models and API keys live in `~/.multiclia` (or the folder 
 | a name: `crypto`, `dice` | its page opens |
 | a name with a dot: `crypto.hash abc` | the answer is printed in the menu |
 | `help` | all commands, apps and actions on one page |
+| anything else in plain words: `what is 15% of 80?` | your AI model answers, using MultiCLIA's tools when it needs to (see [AI](#ai)) |
 
 Pages remember where you came from: `quit` returns to the previous page, `home` goes straight to the main menu.
 

@@ -126,6 +126,12 @@ public class DisplayManager {
                 getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
     }
 
+    public static void displayAiHint() {
+        message("To ask in plain words, connect an AI model: " + getColor(getMainColor()) + "ai"
+                        + getColor(getLayoutColor()) + " → " + getColor(getMainColor()) + "add",
+                getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
+    }
+
     public static void clearTerminal() {
         clearScreen();
         out.print(CLEAR_SCROLLBACK);

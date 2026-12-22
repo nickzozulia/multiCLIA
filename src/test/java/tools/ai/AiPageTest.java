@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,6 +28,16 @@ class AiPageTest {
         AppRegistry registry = new AppRegistry();
         registry.register(new AiPage(new AiConfig(home.resolve(AiConfig.FILE_NAME))));
         runner = new ActionRunner(registry);
+    }
+
+    @Test
+    void hasModelOnlyAfterOneIsAdded() throws Exception {
+        AiPage page = new AiPage(new AiConfig(home.resolve(AiConfig.FILE_NAME)));
+        assertFalse(page.hasModel());
+
+        runner.run("ai.add fake " + InputSplitter.join(FakeChatCli.command("agent")));
+
+        assertTrue(page.hasModel());
     }
 
     @Test

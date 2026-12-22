@@ -4,6 +4,7 @@ import core.app.App;
 import core.app.AppRegistry;
 import core.app.Command;
 import core.external.ExternalApp;
+import tools.ai.AiPage;
 import core.ui.Navigation;
 import core.ui.input.Suggestion;
 
@@ -16,6 +17,7 @@ import static core.ui.configs.DisplayManager.*;
 public class SearchingManager {
     private static final AppRegistry registry = CommandHandler.registry();
     private static final ActionRunner actionRunner = new ActionRunner(registry);
+    private static final String ASK = "ai.ask";
 
     public static void search() throws Exception {
         execute(readInput());
@@ -39,9 +41,21 @@ public class SearchingManager {
             } else if (command.get().run()) {
                 Navigation.get().back();
             }
+        } else if (isPlainText(input) && hasAiModel()) {
+            displayResult(actionRunner.run(ASK + " " + input.strip()), actionRunner.outputOf(ASK));
         } else {
             displayUnknownCommand(input);
+            if (isPlainText(input)) displayAiHint();
         }
+    }
+
+    static boolean isPlainText(String input) {
+        String text = input.strip();
+        return text.endsWith("?") || text.chars().anyMatch(Character::isWhitespace);
+    }
+
+    private static boolean hasAiModel() {
+        return registry.find("ai").filter(app -> app instanceof AiPage).map(app -> ((AiPage) app).hasModel()).orElse(false);
     }
 
     public static List<Suggestion> menuSuggestions() {

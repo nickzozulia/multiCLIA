@@ -54,6 +54,14 @@ public class AiPage extends Page {
         this.config = config;
     }
 
+    public boolean hasModel() {
+        try {
+            return config.read().defaultModel().isPresent();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     @Override
     public List<Command> commands() {
         return List.of(
