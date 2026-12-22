@@ -51,4 +51,42 @@ class BenchAppTest {
 
         assertTrue(catalog.names().stream().noneMatch(name -> name.startsWith("bench.")), catalog.names().toString());
     }
+
+    @Test
+    void exportOptions() {
+        BenchApp.Export all = BenchApp.Export.parse("");
+        BenchApp.Export chosen = BenchApp.Export.parse("20261223-101500 --to ~/Desktop/out --format csv");
+
+        assertNull(all.id());
+        assertEquals(java.util.EnumSet.allOf(core.bench.BenchExport.Format.class), all.formats());
+        assertEquals("20261223-101500", chosen.id());
+        assertEquals("~/Desktop/out", chosen.to());
+        assertEquals(java.util.Set.of(core.bench.BenchExport.Format.CSV), chosen.formats());
+        assertEquals("Give one run id, got 'a' and 'b'", assertThrows(IllegalArgumentException.class, () -> BenchApp.Export.parse("a b")).getMessage());
+        assertEquals("--to needs a value", assertThrows(IllegalArgumentException.class, () -> BenchApp.Export.parse("--to")).getMessage());
+    }
+
+    @Test
+    void exportWritesTheLatestRunNextToTheWorkingFolder() throws Exception {
+        java.nio.file.Path home = java.nio.file.Files.createTempDirectory("home");
+        java.nio.file.Path work = java.nio.file.Files.createTempDirectory("work");
+        core.bench.BenchStore.save(home, core.bench.BenchExportTest.sample());
+
+        String reply = BenchApp.export(BenchApp.Export.parse("--format md,csv"), home, work);
+
+        java.nio.file.Path target = work.resolve("bench-20261223-101500");
+        assertEquals("Exported bench 20261223-101500 to " + target + ":\n  runs.csv\n  summary.csv\n  tasks.csv\n  report.md", reply);
+        assertFalse(java.nio.file.Files.exists(target.resolve("result.json")));
+        assertEquals(work.resolve("x/y"), BenchApp.expand("x/./y", work));
+        assertEquals(java.nio.file.Path.of(System.getProperty("user.home"), "out"), BenchApp.expand("~/out", work));
+    }
+
+    @Test
+    void listShowsEachSavedRun() throws Exception {
+        java.nio.file.Path home = java.nio.file.Files.createTempDirectory("home");
+
+        assertTrue(BenchApp.list(home).startsWith("No saved bench runs yet"));
+        core.bench.BenchStore.save(home, core.bench.BenchExportTest.sample());
+        assertTrue(BenchApp.list(home).endsWith("\n  20261223-101500  agent × 2  qwen3:8b 75%, llama 0%, ghost failed"), BenchApp.list(home));
+    }
 }

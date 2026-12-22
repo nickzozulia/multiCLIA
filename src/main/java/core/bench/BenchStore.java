@@ -1,14 +1,21 @@
 package core.bench;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import core.agent.Usage;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.stream.Stream;
 
 public final class BenchStore {
 
@@ -21,9 +28,55 @@ public final class BenchStore {
 
     public static Path save(Path home, BenchResult result) throws IOException {
         Path folder = home.resolve(FOLDER).resolve(result.id());
-        Files.createDirectories(folder);
-        Files.writeString(folder.resolve(RESULT_FILE), json(result) + "\n", StandardCharsets.UTF_8);
+        BenchExport.write(folder, result, EnumSet.allOf(BenchExport.Format.class));
         return folder;
+    }
+
+    public static List<String> ids(Path home) throws IOException {
+        Path root = home.resolve(FOLDER);
+        if (!Files.isDirectory(root)) return List.of();
+        try (Stream<Path> folders = Files.list(root)) {
+            return folders.filter(folder -> Files.isRegularFile(folder.resolve(RESULT_FILE)))
+                    .map(folder -> folder.getFileName().toString()).sorted().toList();
+        }
+    }
+
+    public static Path folder(Path home, String id) throws IOException {
+        List<String> ids = ids(home);
+        if (ids.isEmpty()) throw new IllegalArgumentException("No saved bench runs yet. Start one with bench.run qwen3:8b");
+        String wanted = id == null || id.isBlank() || id.equalsIgnoreCase("latest") ? ids.get(ids.size() - 1) : id.strip();
+        if (!ids.contains(wanted)) {
+            throw new IllegalArgumentException("No bench run '" + wanted + "'. Saved runs: " + String.join(", ", ids.subList(Math.max(0, ids.size() - 5), ids.size())));
+        }
+        return home.resolve(FOLDER).resolve(wanted);
+    }
+
+    public static BenchResult load(Path folder) throws IOException {
+        JsonNode root;
+        try {
+            root = MAPPER.readTree(folder.resolve(RESULT_FILE).toFile());
+        } catch (JsonProcessingException e) {
+            throw new IOException(folder.resolve(RESULT_FILE) + " is not valid JSON: " + e.getOriginalMessage());
+        }
+        if (root.path("version").asInt() != VERSION) {
+            throw new IOException(folder.resolve(RESULT_FILE) + " has version " + root.path("version").asText("?") + ", expected " + VERSION);
+        }
+        List<BenchResult.ModelResult> models = new ArrayList<>();
+        for (JsonNode node : root.path("models")) {
+            List<TaskRun> runs = new ArrayList<>();
+            for (JsonNode item : node.path("taskRuns")) {
+                runs.add(new TaskRun(item.path("task").asText(), item.path("hard").asBoolean(), item.path("run").asInt(),
+                        item.hasNonNull("problem") ? item.path("problem").asText() : null, item.path("millis").asLong(),
+                        item.path("modelCalls").asInt(), new Usage(item.path("promptTokens").asLong(), item.path("outputTokens").asLong(),
+                        item.path("generationNanos").asLong(), item.path("totalNanos").asLong())));
+            }
+            JsonNode memory = node.path("memory");
+            models.add(new BenchResult.ModelResult(node.path("name").asText(), node.path("describe").asText(), runs, BenchStats.of(runs),
+                    memory.isObject() ? new Contestant.Memory(memory.path("bytes").asLong(), memory.path("vramBytes").asLong()) : null,
+                    node.hasNonNull("error") ? node.path("error").asText() : null));
+        }
+        return new BenchResult(root.path("id").asText(), LocalDateTime.parse(root.path("started").asText()), root.path("tasks").asText(),
+                root.path("taskCount").asInt(), root.path("runs").asInt(), root.path("runner").asText(), models);
     }
 
     static String json(BenchResult result) throws IOException {

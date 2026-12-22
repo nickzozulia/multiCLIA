@@ -68,7 +68,9 @@ class BuiltInActionsTest {
                 "web.source <source>",
                 "calc.eval <expression...>",
                 "calc.convert <value> <from> <to>",
-                "bench.run <models...>"), usages);
+                "bench.run <models...>",
+                "bench.list",
+                "bench.export [options...]"), usages);
     }
 
     @Test

@@ -121,7 +121,7 @@ public final class BenchText {
         return String.format(Locale.ROOT, "%.1f s", millis / 1000.0);
     }
 
-    static String number(String format, double value) {
+    public static String number(String format, double value) {
         return Double.isNaN(value) ? "–" : String.format(Locale.ROOT, format, value);
     }
 

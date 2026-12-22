@@ -4,6 +4,7 @@ import core.agent.ActionCatalog;
 import core.app.Action;
 import core.app.Param;
 import core.bench.Bench;
+import core.bench.BenchExport;
 import core.bench.BenchModel;
 import core.bench.BenchResult;
 import core.bench.BenchStore;
@@ -26,6 +27,7 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -55,7 +57,74 @@ public final class BenchApp extends ActionApp {
                 "Run the built-in tasks on one or more models and show accuracy, time, tokens/s and memory."
                         + " Models are names from ai.list or Ollama models such as qwen3:8b. Options: --runs N (default 3), --tasks agent",
                 List.of(Param.rest("models", "Models, then optional --runs N and --tasks agent")),
-                args -> run(Request.parse(args.require("models")), System.out)).changing());
+                args -> run(Request.parse(args.require("models")), System.out)).changing(),
+                new Action("list", "Saved bench runs, newest last, with each model's accuracy", List.of(),
+                        args -> list(ExternalApps.defaultHome())),
+                new Action("export",
+                        "Write a saved bench run as CSV (runs, summary, tasks), JSON and Markdown. Default: the latest run, all formats, into ./bench-<id>",
+                        List.of(new Param("options", "[run id or latest] [--to folder] [--format csv,json,md or all]", false, true)),
+                        args -> export(Export.parse(args.get("options").orElse("")), ExternalApps.defaultHome(),
+                                Path.of("").toAbsolutePath())).changing());
+    }
+
+    record Export(String id, String to, Set<BenchExport.Format> formats) {
+
+        static Export parse(String line) {
+            List<String> words = line.isBlank() ? List.of() : List.of(line.strip().split("\\s+"));
+            String id = null;
+            String to = null;
+            Set<BenchExport.Format> formats = EnumSet.allOf(BenchExport.Format.class);
+            for (int i = 0; i < words.size(); i++) {
+                String word = words.get(i);
+                if (word.equals("--to") || word.equals("--format")) {
+                    if (i + 1 >= words.size()) throw new IllegalArgumentException(word + " needs a value");
+                    String value = words.get(++i);
+                    if (word.equals("--to")) to = value;
+                    else formats = BenchExport.formats(value);
+                } else if (word.startsWith("--")) {
+                    throw new IllegalArgumentException("Unknown option " + word + ". Use --to folder or --format csv,json,md");
+                } else if (id == null) {
+                    id = word;
+                } else {
+                    throw new IllegalArgumentException("Give one run id, got '" + id + "' and '" + word + "'");
+                }
+            }
+            return new Export(id, to, formats);
+        }
+    }
+
+    static String export(Export request, Path home, Path workingDirectory) throws IOException {
+        Path source = BenchStore.folder(home, request.id());
+        BenchResult result = BenchStore.load(source);
+        Path target = request.to() == null ? workingDirectory.resolve("bench-" + result.id()) : expand(request.to(), workingDirectory);
+        List<Path> written = BenchExport.write(target, result, request.formats());
+        StringBuilder text = new StringBuilder("Exported bench " + result.id() + " to " + target + ":");
+        written.forEach(file -> text.append("\n  ").append(file.getFileName()));
+        return text.toString();
+    }
+
+    static Path expand(String folder, Path workingDirectory) {
+        if (folder.equals("~")) return Path.of(System.getProperty("user.home"));
+        if (folder.startsWith("~/")) return Path.of(System.getProperty("user.home")).resolve(folder.substring(2));
+        return workingDirectory.resolve(folder).normalize();
+    }
+
+    static String list(Path home) throws IOException {
+        List<String> ids = BenchStore.ids(home);
+        if (ids.isEmpty()) return "No saved bench runs yet. Start one with bench.run qwen3:8b";
+        StringBuilder text = new StringBuilder("Saved bench runs (" + home.resolve(BenchStore.FOLDER) + "):");
+        for (String id : ids) {
+            text.append("\n  ").append(id).append("  ");
+            try {
+                BenchResult result = BenchStore.load(home.resolve(BenchStore.FOLDER).resolve(id));
+                text.append(result.tasks()).append(" × ").append(result.runs()).append("  ");
+                text.append(String.join(", ", result.models().stream().map(model -> model.failed() ? model.name() + " failed"
+                        : model.name() + " " + BenchText.number("%.0f%%", model.stats().accuracy())).toList()));
+            } catch (IOException | RuntimeException e) {
+                text.append("unreadable: ").append(e.getMessage());
+            }
+        }
+        return text.toString();
     }
 
     record Request(List<String> models, int runs, String tasks) {
