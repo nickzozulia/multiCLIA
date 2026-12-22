@@ -155,6 +155,8 @@ final class WebSearch {
     static String ollamaError(int code) {
         return switch (code) {
             case 401, 403 -> "Ollama rejected " + API_KEY_NAME + ". Replace it in settings → api";
+            case 402 -> "Ollama web search needs paid usage on this account (HTTP 402). Check usage and billing at"
+                    + " ollama.com/settings, or use DuckDuckGo: web.source duckduckgo";
             case 429 -> "Ollama web search limit is reached. Try again later, or use DuckDuckGo: web.source duckduckgo";
             default -> "Ollama web search failed. HTTP Code: " + code;
         };

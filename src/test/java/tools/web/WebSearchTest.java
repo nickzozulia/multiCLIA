@@ -101,6 +101,8 @@ class WebSearchTest {
         assertTrue(WebSearch.duckDuckGoError(500).contains("500"));
         assertTrue(WebSearch.ollamaError(401).contains("settings"));
         assertTrue(WebSearch.ollamaError(429).contains("web.source duckduckgo"));
+        assertTrue(WebSearch.ollamaError(402).contains("billing"));
+        assertTrue(WebSearch.ollamaError(402).contains("402"));
     }
 
     @Test
