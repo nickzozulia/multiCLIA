@@ -32,7 +32,7 @@ public final class McpServer {
 
     static final String PROTOCOL_VERSION = "2025-06-18";
     static final String SERVER_NAME = "multiclia";
-    static final Set<String> HIDDEN_APPS = Set.of("apps", "ai", "files", "clipboard", "notes");
+    static final Set<String> HIDDEN_APPS = Set.of("apps", "ai", "bench", "files", "clipboard", "notes");
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     record Tool(String name, App app, Action action) {}

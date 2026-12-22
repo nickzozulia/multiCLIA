@@ -67,7 +67,8 @@ class BuiltInActionsTest {
                 "web.read <url>",
                 "web.source <source>",
                 "calc.eval <expression...>",
-                "calc.convert <value> <from> <to>"), usages);
+                "calc.convert <value> <from> <to>",
+                "bench.run <models...>"), usages);
     }
 
     @Test

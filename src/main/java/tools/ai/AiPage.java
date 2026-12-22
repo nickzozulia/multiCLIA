@@ -276,12 +276,12 @@ public class AiPage extends Page {
         thread.start();
     }
 
-    static List<ChatEndpoint.Message> warmUpMessages() {
+    public static List<ChatEndpoint.Message> warmUpMessages() {
         String system = StepLoop.systemPrompt(ActionCatalog.builtIn(CommandHandler.registry()));
         return List.of(ChatEndpoint.Message.system(system), ChatEndpoint.Message.user("hi"));
     }
 
-    static core.agent.Chat chatFor(ChatModel model) {
+    public static core.agent.Chat chatFor(ChatModel model) {
         if (model instanceof ChatEndpoint endpoint) {
             return (messages, schema) -> endpoint.reply(messages.stream()
                     .map(message -> new ChatEndpoint.Message(message.role(), message.content())).toList(), schema, false, PLAN_TIMEOUT);

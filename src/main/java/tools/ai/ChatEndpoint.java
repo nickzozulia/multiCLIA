@@ -113,6 +113,23 @@ public final class ChatEndpoint implements ChatModel {
         return new Answer(text, usageOf(protocol(), response.body(), wall));
     }
 
+    public void unload() {
+        if (protocol() != Protocol.OLLAMA) return;
+        String base = endpoint.toString().replaceAll("/+$", "");
+        String body = MAPPER.createObjectNode().put("model", model).put("keep_alive", 0).toString();
+        HttpRequest request = HttpRequest.newBuilder(URI.create(base + "/api/generate"))
+                .timeout(Duration.ofSeconds(10))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                .build();
+        try {
+            CLIENT.send(request, HttpResponse.BodyHandlers.discarding());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (IOException ignored) {
+        }
+    }
+
     public Optional<Memory> memory() {
         if (protocol() != Protocol.OLLAMA) return Optional.empty();
         String base = endpoint.toString().replaceAll("/+$", "");

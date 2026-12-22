@@ -43,6 +43,7 @@ MultiCLIA is a command-line application for macOS and Linux (and Windows through
 | **Notify** | Desktop notifications and reminders: `notify.remind 20m stretch` |
 | **Web** | Search the web (`web.search`) and read the text of a page without the HTML (`web.read`). Search uses Ollama web search with a free `OLLAMA_API_KEY`, or DuckDuckGo without one; `web.source auto`, `ollama` or `duckduckgo` picks the source |
 | **Calc** | Expressions (`calc.eval (2+3)*4^2`, `15% * 80`, `sqrt(2)`) and unit conversion (`calc.convert 72 f c`) |
+| **Bench** | Compare AI models on the same 30 tool-use tasks: `bench.run qwen3:8b llama3.1:8b --runs 3` shows accuracy, flaky tasks, median and p95 time, tokens/s, tokens per task and memory, and saves every run to `~/.multiclia/bench`. Actions are stubbed, so nothing real runs |
 
 ## Quick Start
 
@@ -311,7 +312,7 @@ src/main/java/
 - **java.net.http**: HTTP for the weather, web pages and local models
 - **ZXing**: QR codes
 - **DeepL Java**: translation when a DeepL key is set
-- **JUnit 5** and **Mockito**: 488 tests; GitHub Actions on macOS, Linux and Windows
+- **JUnit 5** and **Mockito**: 523 tests; GitHub Actions on macOS, Linux and Windows
 
 ## Documentation
 

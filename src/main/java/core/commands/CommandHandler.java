@@ -21,6 +21,7 @@ import tools.files.FilesApp;
 import tools.notes.NotesApp;
 import tools.notify.NotifyApp;
 import tools.web.WebApp;
+import tools.bench.BenchApp;
 import tools.cryptography.CryptographyPage;
 import tools.generate_art.AsciiArtGenPage;
 import tools.network.NetworkPage;
@@ -72,7 +73,8 @@ public final class CommandHandler {
             new NotesApp(),
             new NotifyApp(),
             new WebApp(),
-            new CalcApp()
+            new CalcApp(),
+            new BenchApp()
     );
 
     private static final AppRegistry REGISTRY = createRegistry();

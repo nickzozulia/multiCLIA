@@ -30,7 +30,7 @@ class ActionOutputTest {
         }
 
         assertEquals(List.of("settings.color", "settings.arrow", "settings.reset-appearance", "apps.add-mcp", "apps.reload", "apps.remove", "ai.add", "ai.use", "ai.remove", "weather.source",
-                "files.write", "files.append", "clipboard.copy", "notes.add", "notes.remove", "notify.remind", "web.source"), changing);
+                "files.write", "files.append", "clipboard.copy", "notes.add", "notes.remove", "notify.remind", "web.source", "bench.run"), changing);
         assertEquals(true, new Action("x", "", List.of(), args -> "").changing().changes());
     }
 }

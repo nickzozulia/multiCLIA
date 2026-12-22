@@ -27,7 +27,7 @@ public record ActionCatalog(List<Entry> entries, List<String> commands) {
         }
     }
 
-    private static final Set<String> SKIPPED_APPS = Set.of("ai", "apps", "help", "info", "support", "clear", "home", "quit");
+    private static final Set<String> SKIPPED_APPS = Set.of("ai", "apps", "bench", "help", "info", "support", "clear", "home", "quit");
     private static final Set<String> AI_KEPT = Set.of("list", "use");
     private static final Set<String> SETTINGS_KEPT = Set.of("memory", "cpu", "java", "appearance", "color", "arrow", "reset-appearance");
 
