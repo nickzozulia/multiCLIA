@@ -23,6 +23,8 @@ import java.util.Scanner;
 public final class ConsoleInput {
 
     private static final int EXIT_BY_CTRL_C = 130;
+    static final String HISTORY_FILE = "history";
+    static final int HISTORY_LINES = 1000;
     private static final long POLL_MILLIS = 100;
     private static final Map<String, String[]> KEYS = Map.of(
             LineReader.BACKWARD_CHAR, new String[]{"\033[D", "\033OD", "\033[1;2D"},
@@ -57,6 +59,7 @@ public final class ConsoleInput {
         }
 
         commandReader = reader(COMPLETION);
+        keepHistory(commandReader, core.external.ExternalApps.defaultHome().resolve(HISTORY_FILE));
         pageReader = reader(COMPLETION);
         pageReader.setVariable(LineReader.DISABLE_HISTORY, true);
         textReader = reader(new LineCompletion());
@@ -137,6 +140,24 @@ public final class ConsoleInput {
 
     static int rowsAbove(int promptColumns, int terminalWidth) {
         return terminalWidth <= 0 || promptColumns == 0 ? 0 : (promptColumns - 1) / terminalWidth;
+    }
+
+    static void keepHistory(LineReader reader, java.nio.file.Path file) {
+        try {
+            java.nio.file.Files.createDirectories(file.getParent());
+            if (java.nio.file.Files.notExists(file)) java.nio.file.Files.createFile(file);
+            core.ui.configs.ApiConfigs.keepPrivate(file);
+        } catch (IOException | RuntimeException e) {
+            return;
+        }
+        reader.setVariable(LineReader.HISTORY_FILE, file);
+        reader.setVariable(LineReader.HISTORY_SIZE, HISTORY_LINES);
+        reader.setVariable(LineReader.HISTORY_FILE_SIZE, HISTORY_LINES);
+        reader.setOpt(LineReader.Option.HISTORY_IGNORE_SPACE);
+        try {
+            reader.getHistory().attach(reader);
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private static LineReader reader(LineCompletion completion) {

@@ -107,7 +107,7 @@ notify.remind 1h30m call back
 
 Put text with spaces in quotes.
 
-Use `←` `→` to edit a line and `↑` `↓` in the main menu to repeat earlier commands. The history lives only until you quit.
+Use `←` `→` to edit a line and `↑` `↓` in the main menu to repeat earlier commands. The last 1000 commands are kept in `~/.multiclia/history` between runs; a line that starts with a space is not kept.
 
 ### From your shell or scripts
 
@@ -311,7 +311,7 @@ src/main/java/
 - **java.net.http**: HTTP for the weather, web pages and local models
 - **ZXing**: QR codes
 - **DeepL Java**: translation when a DeepL key is set
-- **JUnit 5** and **Mockito**: 456 tests; GitHub Actions on macOS, Linux and Windows
+- **JUnit 5** and **Mockito**: 461 tests; GitHub Actions on macOS, Linux and Windows
 
 ## Documentation
 
