@@ -85,6 +85,7 @@ public final class Bench {
             calls = result.modelCalls();
             usage = result.usage();
             String mismatch = task.mismatch(result.calls());
+            if (mismatch == null) mismatch = task.answerMismatch(result.answer());
             problem = mismatch == null ? null : mismatch + " ⟵ " + result.calls() + " (" + result.note() + ")";
         } catch (Exception e) {
             problem = ERROR + message(e);

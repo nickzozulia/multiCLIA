@@ -38,6 +38,7 @@ public final class AgentRunner implements BenchRunner {
                 (action, args) -> { }).run(task.goal());
         List<BenchTask.Call> calls = outcome.succeeded().stream()
                 .map(step -> new BenchTask.Call(step.action(), step.args())).toList();
-        return new Result(calls, outcome.modelCalls(), outcome.finished() ? "done" : outcome.note(), transcript, meter.usage());
+        return new Result(calls, outcome.modelCalls(), outcome.finished() ? "done" : outcome.note(), transcript, meter.usage(),
+                outcome.finished() ? outcome.summary() : null);
     }
 }

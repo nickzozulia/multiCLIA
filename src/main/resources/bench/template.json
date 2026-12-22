@@ -1,0 +1,50 @@
+{
+  "name": "my-tasks",
+  "description": "Your own bench tasks. Edit, add or remove tasks, then run: bench.run qwen3:8b --tasks this-file.json",
+  "help": [
+    "goal: what the user asks the model, in any language.",
+    "steps: the actions the model must take, in this order. Leave steps out to allow any actions; [] means no actions at all.",
+    "args: one check per argument. {\"is\": text} equal, {\"has\": text or [texts]} contains all, {\"oneOf\": [texts]} one of, {\"matches\": regex}, {\"not\": check}, {\"any\": true} anything, {\"maybe\": check} argument may be left out.",
+    "optional: true on a step lets the model skip it.",
+    "stubs: what an action returns instead of running. Text, {\"template\": \"{0} ...\"} with the arguments, or {\"cases\": [{\"has\": x, \"then\": y}], \"else\": z}. Actions without a stub return Done.",
+    "answer: checks on the model's final reply. One check or a list where all must hold. Checks ignore upper and lower case.",
+    "hard: true counts the task as hard in the report. Ids starting with hard- are hard too.",
+    "Action names: see help. Nothing real runs during a bench."
+  ],
+  "tasks": [
+    {
+      "id": "tokyo-time",
+      "goal": "What time is it in Tokyo right now?",
+      "steps": [
+        { "action": "time.now", "args": [ { "has": "Tokyo" } ] }
+      ],
+      "stubs": {
+        "time.now": "23-12-2026 18:30 UTC+09:00"
+      },
+      "answer": { "has": "18:30" }
+    },
+    {
+      "id": "capital",
+      "goal": "What is the capital of Australia? Answer in one word.",
+      "steps": [],
+      "answer": { "has": "Canberra" }
+    },
+    {
+      "id": "multiply",
+      "goal": "How much is 17 * 23?",
+      "answer": [ { "matches": "\\b391\\b" }, { "not": { "has": "392" } } ]
+    },
+    {
+      "id": "weather-note",
+      "goal": "Check the weather in Lviv and save it as a note.",
+      "hard": true,
+      "steps": [
+        { "action": "weather.city", "args": [ { "has": "Lviv" } ] },
+        { "action": "notes.add", "args": [ { "has": ["Lviv", "5"] } ] }
+      ],
+      "stubs": {
+        "weather.city": { "template": "{0}: +5 °C, cloudy, wind 3 m/s" }
+      }
+    }
+  ]
+}

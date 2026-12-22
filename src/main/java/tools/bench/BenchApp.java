@@ -32,7 +32,6 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -43,6 +42,9 @@ public final class BenchApp extends ActionApp {
     static final int MAX_RUNS = 20;
     static final int MAX_MODELS = 8;
     static final Duration ANSWER_TIMEOUT = Duration.ofSeconds(120);
+    static final String DEFAULT_TASKS_FILE = "bench-tasks.json";
+    static final String TASKS_COPY = "tasks.json";
+    static final long MAX_TASKS_FILE = 5_000_000;
 
     public BenchApp() {
         super("bench", "Bench", "Compare AI models on the same tasks: accuracy, speed, tokens and memory");
@@ -57,9 +59,12 @@ public final class BenchApp extends ActionApp {
     public List<Action> actions() {
         return List.of(new Action("run",
                 "Run the built-in tasks on one or more models and show accuracy, time, tokens/s and memory."
-                        + " Models are names from ai.list or Ollama models such as qwen3:8b. Options: --runs N (default 3), --tasks agent",
-                List.of(Param.rest("models", "Models, then optional --runs N and --tasks agent")),
+                        + " Models are names from ai.list or Ollama models such as qwen3:8b. Options: --runs N (default 3), --tasks agent or a tasks file from bench.init",
+                List.of(Param.rest("models", "Models, then optional --runs N and --tasks agent|file.json")),
                 args -> run(Request.parse(args.require("models")), System.out)).changing(),
+                new Action("init", "Write a tasks file with examples to edit for bench.run --tasks. Default: ./bench-tasks.json",
+                        List.of(Param.optional("file", "File to create")),
+                        args -> init(args.get("file").orElse(DEFAULT_TASKS_FILE), Path.of("").toAbsolutePath())).changing(),
                 new Action("list", "Saved bench runs, newest last, with each model's accuracy", List.of(),
                         args -> list(root())),
                 new Action("folder",
@@ -184,18 +189,15 @@ public final class BenchApp extends ActionApp {
                     if (i + 1 >= words.size()) throw new IllegalArgumentException(word + " needs a value");
                     String value = words.get(++i);
                     if (word.equals("--runs")) runs = runs(value);
-                    else tasks = value.toLowerCase(Locale.ROOT);
+                    else tasks = value.equalsIgnoreCase(BenchTasks.BUILT_IN) ? BenchTasks.BUILT_IN : value;
                 } else if (word.startsWith("--")) {
-                    throw new IllegalArgumentException("Unknown option " + word + ". Use --runs N or --tasks agent");
+                    throw new IllegalArgumentException("Unknown option " + word + ". Use --runs N or --tasks agent|file.json");
                 } else {
                     models.add(word);
                 }
             }
             if (models.isEmpty()) throw new IllegalArgumentException("Name at least one model, e.g. bench.run qwen3:8b");
             if (models.size() > MAX_MODELS) throw new IllegalArgumentException("At most " + MAX_MODELS + " models at a time");
-            if (!tasks.equals(BenchTasks.BUILT_IN)) {
-                throw new IllegalArgumentException("Unknown task set '" + tasks + "'. For now there is only: " + BenchTasks.BUILT_IN);
-            }
             return new Request(List.copyOf(models), runs, tasks);
         }
 
@@ -213,13 +215,55 @@ public final class BenchApp extends ActionApp {
         AiConfig config = new AiConfig(ExternalApps.defaultHome().resolve(AiConfig.FILE_NAME));
         List<Contestant> contestants = new ArrayList<>();
         for (String wanted : request.models()) contestants.add(contestant(config, wanted));
-        List<BenchTask> tasks = BenchTasks.builtIn();
-        out.println("Running " + tasks.size() + " tasks × " + request.runs() + " on " + contestants.size()
+        ActionCatalog catalog = ActionCatalog.of(CommandHandler.createRegistry());
+        TaskSet set = TaskSet.load(request.tasks(), Path.of("").toAbsolutePath(), catalog);
+        List<BenchTask> tasks = set.tasks();
+        out.println("Running " + set.name() + ": " + tasks.size() + " tasks × " + request.runs() + " on " + contestants.size()
                 + (contestants.size() == 1 ? " model" : " models") + ". Actions are stubbed, nothing real runs.");
-        Bench bench = Bench.agent(ActionCatalog.of(CommandHandler.createRegistry()));
-        BenchResult result = bench.run(contestants, request.tasks(), tasks, request.runs(), new Printer(out, System.console() != null));
+        Bench bench = Bench.agent(catalog);
+        BenchResult result = bench.run(contestants, set.name(), tasks, request.runs(), new Printer(out, System.console() != null));
         Path folder = BenchStore.save(root(), result);
+        if (set.json() != null) Files.writeString(folder.resolve(TASKS_COPY), set.json());
         return BenchText.summary(result) + "\n\nSaved to " + folder;
+    }
+
+    record TaskSet(String name, List<BenchTask> tasks, String json) {
+
+        static TaskSet load(String wanted, Path workingDirectory, ActionCatalog catalog) throws IOException {
+            if (wanted.equals(BenchTasks.BUILT_IN)) return new TaskSet(BenchTasks.BUILT_IN, BenchTasks.builtIn(), null);
+            Path file = expand(wanted, workingDirectory);
+            if (!Files.isRegularFile(file)) {
+                throw new IllegalArgumentException("No tasks file " + file + ". Use --tasks agent, or create one with bench.init");
+            }
+            if (Files.size(file) > MAX_TASKS_FILE) throw new IllegalArgumentException(file + " is larger than 5 MB");
+            String json = Files.readString(file);
+            List<BenchTask> tasks;
+            try {
+                tasks = BenchTasks.parse(json);
+            } catch (IOException e) {
+                throw new IllegalArgumentException(file.getFileName() + ": " + e.getMessage());
+            }
+            String unknown = BenchTasks.unknownActions(tasks, catalog.names());
+            if (unknown != null) throw new IllegalArgumentException(file.getFileName() + ": " + unknown);
+            String base = file.getFileName().toString().replaceFirst("\\.json$", "");
+            return new TaskSet(BenchTasks.name(json, base), tasks, json);
+        }
+    }
+
+    static String init(String wanted, Path workingDirectory) throws IOException {
+        Path file = expand(wanted.strip(), workingDirectory);
+        if (Files.exists(file)) {
+            throw new IllegalArgumentException(file + " already exists. Pick another name: bench.init my-tasks.json");
+        }
+        String template;
+        try (var in = BenchApp.class.getResourceAsStream("/bench/template.json")) {
+            if (in == null) throw new IllegalStateException("The tasks template is missing");
+            template = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        if (file.getParent() != null) Files.createDirectories(file.getParent());
+        Files.writeString(file, template);
+        return "Wrote " + file + " with " + BenchTasks.parse(template).size() + " example tasks."
+                + "\nEdit it, then run: bench.run qwen3:8b --tasks " + wanted.strip();
     }
 
     static Contestant contestant(AiConfig config, String wanted) throws IOException {

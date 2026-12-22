@@ -7,16 +7,23 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
-public record BenchTask(String id, String goal, List<Step> expected, Map<String, Function<List<String>, String>> stubs) {
+public record BenchTask(String id, String goal, List<Step> expected, Map<String, Function<List<String>, String>> stubs,
+                        boolean hard, List<Check> answer) {
 
     public BenchTask {
-        expected = List.copyOf(expected);
+        expected = expected == null ? null : List.copyOf(expected);
         stubs = Map.copyOf(stubs);
+        answer = List.copyOf(answer);
     }
 
-    public boolean hard() {
-        return id.startsWith("hard-");
+    public BenchTask(String id, String goal, List<Step> expected, Map<String, Function<List<String>, String>> stubs) {
+        this(id, goal, expected, stubs, id.startsWith("hard-"), List.of());
+    }
+
+    public boolean checksSteps() {
+        return expected != null;
     }
 
     public record Call(String action, List<String> args) {
@@ -64,6 +71,15 @@ public record BenchTask(String id, String goal, List<Step> expected, Map<String,
                 value -> Arrays.stream(options).anyMatch(option -> value.strip().equalsIgnoreCase(option)));
     }
 
+    public static Check matches(String regex) {
+        Pattern pattern = Pattern.compile(regex, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.DOTALL);
+        return check("matches /" + regex + "/", false, value -> pattern.matcher(value).find());
+    }
+
+    public static Check not(Check inner) {
+        return check("not " + inner.describe(), false, value -> !inner.matches(value));
+    }
+
     public static Check any() {
         return check("anything", false, value -> !value.isBlank());
     }
@@ -86,7 +102,17 @@ public record BenchTask(String id, String goal, List<Step> expected, Map<String,
         return "Done.";
     }
 
+    public String answerMismatch(String reply) {
+        if (answer.isEmpty()) return null;
+        if (reply == null) return "no final answer";
+        for (Check check : answer) {
+            if (!check.matches(reply)) return "answer '" + shorten(reply) + "', expected " + check.describe();
+        }
+        return null;
+    }
+
     public String mismatch(List<Call> calls) {
+        if (expected == null) return null;
         List<Integer> optional = new ArrayList<>();
         for (int i = 0; i < expected.size(); i++) if (expected.get(i).optional()) optional.add(i);
         String firstProblem = null;

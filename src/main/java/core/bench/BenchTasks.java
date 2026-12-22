@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.PatternSyntaxException;
 
 public final class BenchTasks {
 
@@ -51,14 +54,38 @@ public final class BenchTasks {
             where += " (" + id + ")";
             if (!ids.add(id)) throw new IOException(where + ": the id is used twice");
             String goal = text(task, "goal", where);
-            result.add(new BenchTask(id, goal, steps(task.get("steps"), where), stubs(task.get("stubs"), where)));
+            List<BenchTask.Check> answer = answer(task.get("answer"), where);
+            JsonNode steps = task.get("steps");
+            if (steps == null && answer.isEmpty()) throw new IOException(where + ": give \"steps\", \"answer\" or both");
+            JsonNode hard = task.get("hard");
+            if (hard != null && !hard.isBoolean()) throw new IOException(where + ": \"hard\" must be true or false");
+            result.add(new BenchTask(id, goal, steps == null ? null : steps(steps, where), stubs(task.get("stubs"), where),
+                    hard == null ? id.startsWith("hard-") : hard.asBoolean(), answer));
         }
         if (result.isEmpty()) throw new IOException("The \"tasks\" list is empty");
         return result;
     }
 
+    private static List<BenchTask.Check> answer(JsonNode answer, String where) throws IOException {
+        if (answer == null) return List.of();
+        List<BenchTask.Check> checks = new ArrayList<>();
+        if (answer.isArray()) {
+            if (answer.isEmpty()) throw new IOException(where + " answer: the list is empty");
+            for (int i = 0; i < answer.size(); i++) checks.add(answerCheck(answer.get(i), where + " answer check " + (i + 1)));
+        } else {
+            checks.add(answerCheck(answer, where + " answer"));
+        }
+        return checks;
+    }
+
+    private static BenchTask.Check answerCheck(JsonNode node, String where) throws IOException {
+        BenchTask.Check check = check(node, where);
+        if (check.optional()) throw new IOException(where + ": \"maybe\" makes no sense for an answer");
+        return check;
+    }
+
     private static List<BenchTask.Step> steps(JsonNode steps, String where) throws IOException {
-        if (steps == null || !steps.isArray() || steps.isEmpty()) throw new IOException(where + ": \"steps\" must be a non-empty list");
+        if (!steps.isArray()) throw new IOException(where + ": \"steps\" must be a list (empty means: no actions allowed)");
         List<BenchTask.Step> result = new ArrayList<>();
         for (int i = 0; i < steps.size(); i++) {
             JsonNode step = steps.get(i);
@@ -78,7 +105,7 @@ public final class BenchTasks {
 
     private static BenchTask.Check check(JsonNode node, String where) throws IOException {
         if (node == null || !node.isObject() || node.size() != 1) {
-            throw new IOException(where + ": expected one of {\"is\": …}, {\"has\": …}, {\"oneOf\": […]}, {\"any\": true}, {\"maybe\": {…}}");
+            throw new IOException(where + ": expected one of {\"is\": …}, {\"has\": …}, {\"oneOf\": […]}, {\"matches\": regex}, {\"not\": {…}}, {\"any\": true}, {\"maybe\": {…}}");
         }
         String kind = node.fieldNames().next();
         JsonNode value = node.get(kind);
@@ -86,10 +113,43 @@ public final class BenchTasks {
             case "is" -> BenchTask.is(single(value, where, kind));
             case "has" -> BenchTask.has(words(value, where, kind));
             case "oneOf" -> BenchTask.oneOf(words(value, where, kind));
+            case "matches" -> regex(value, where);
+            case "not" -> BenchTask.not(check(value, where));
             case "any" -> BenchTask.any();
             case "maybe" -> BenchTask.maybe(check(value, where));
             default -> throw new IOException(where + ": unknown check \"" + kind + "\"");
         };
+    }
+
+    private static BenchTask.Check regex(JsonNode value, String where) throws IOException {
+        String regex = single(value, where, "matches");
+        try {
+            return BenchTask.matches(regex);
+        } catch (PatternSyntaxException e) {
+            throw new IOException(where + ": bad regex \"" + regex + "\": " + e.getDescription());
+        }
+    }
+
+    public static String unknownActions(List<BenchTask> tasks, Collection<String> known) {
+        List<String> problems = new ArrayList<>();
+        for (BenchTask task : tasks) {
+            Set<String> used = new LinkedHashSet<>(task.stubs().keySet());
+            if (task.checksSteps()) task.expected().forEach(step -> used.add(step.action()));
+            for (String action : used) {
+                if (!known.contains(action)) problems.add(task.id() + ": " + action);
+            }
+        }
+        if (problems.isEmpty()) return null;
+        return "Unknown actions in the tasks (see help for the list): " + String.join(", ", problems);
+    }
+
+    public static String name(String json, String fallback) {
+        try {
+            JsonNode name = MAPPER.readTree(json).get("name");
+            return name != null && name.isTextual() && !name.asText().isBlank() ? name.asText().strip() : fallback;
+        } catch (JsonProcessingException e) {
+            return fallback;
+        }
     }
 
     private static Map<String, Function<List<String>, String>> stubs(JsonNode stubs, String where) throws IOException {
