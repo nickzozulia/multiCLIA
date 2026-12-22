@@ -69,8 +69,6 @@ public class MenuPage {
                 getDefaultTextAlignment(),
                 getDefaultDelay(),out::println);
 
-        marginBorder(0,1);
-
         displayStart();
         marginBorder(1,1);
     }
