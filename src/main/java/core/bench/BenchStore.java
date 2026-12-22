@@ -26,14 +26,17 @@ public final class BenchStore {
 
     private BenchStore() {}
 
-    public static Path save(Path home, BenchResult result) throws IOException {
-        Path folder = home.resolve(FOLDER).resolve(result.id());
+    public static Path defaultRoot(Path home) {
+        return home.resolve(FOLDER);
+    }
+
+    public static Path save(Path root, BenchResult result) throws IOException {
+        Path folder = root.resolve(result.id());
         BenchExport.write(folder, result, EnumSet.allOf(BenchExport.Format.class));
         return folder;
     }
 
-    public static List<String> ids(Path home) throws IOException {
-        Path root = home.resolve(FOLDER);
+    public static List<String> ids(Path root) throws IOException {
         if (!Files.isDirectory(root)) return List.of();
         try (Stream<Path> folders = Files.list(root)) {
             return folders.filter(folder -> Files.isRegularFile(folder.resolve(RESULT_FILE)))
@@ -41,14 +44,14 @@ public final class BenchStore {
         }
     }
 
-    public static Path folder(Path home, String id) throws IOException {
-        List<String> ids = ids(home);
+    public static Path folder(Path root, String id) throws IOException {
+        List<String> ids = ids(root);
         if (ids.isEmpty()) throw new IllegalArgumentException("No saved bench runs yet. Start one with bench.run qwen3:8b");
         String wanted = id == null || id.isBlank() || id.equalsIgnoreCase("latest") ? ids.get(ids.size() - 1) : id.strip();
         if (!ids.contains(wanted)) {
             throw new IllegalArgumentException("No bench run '" + wanted + "'. Saved runs: " + String.join(", ", ids.subList(Math.max(0, ids.size() - 5), ids.size())));
         }
-        return home.resolve(FOLDER).resolve(wanted);
+        return root.resolve(wanted);
     }
 
     public static BenchResult load(Path folder) throws IOException {

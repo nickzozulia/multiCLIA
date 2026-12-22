@@ -15,7 +15,7 @@ import java.util.Set;
 public final class BenchExport {
 
     public enum Format {
-        CSV("csv"), JSON("json"), MD("md");
+        CSV("csv"), JSON("json"), MD("md"), HTML("html");
 
         public final String word;
 
@@ -28,6 +28,7 @@ public final class BenchExport {
     public static final String SUMMARY = "summary.csv";
     public static final String TASKS = "tasks.csv";
     public static final String MARKDOWN = "report.md";
+    public static final String HTML = "report.html";
     private static final java.time.format.DateTimeFormatter STARTED = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private BenchExport() {}
@@ -42,6 +43,7 @@ public final class BenchExport {
             written.add(write(folder.resolve(TASKS), tasks(result)));
         }
         if (formats.contains(Format.MD)) written.add(write(folder.resolve(MARKDOWN), markdown(result)));
+        if (formats.contains(Format.HTML)) written.add(write(folder.resolve(HTML), BenchHtml.render(result)));
         return written;
     }
 
@@ -192,7 +194,8 @@ public final class BenchExport {
                 case "csv" -> formats.add(Format.CSV);
                 case "json" -> formats.add(Format.JSON);
                 case "md", "markdown" -> formats.add(Format.MD);
-                default -> throw new IllegalArgumentException("Unknown format '" + part.strip() + "'. Use csv, json, md or all");
+                case "html" -> formats.add(Format.HTML);
+                default -> throw new IllegalArgumentException("Unknown format '" + part.strip() + "'. Use csv, json, md, html or all");
             }
         }
         return formats;

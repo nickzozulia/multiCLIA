@@ -80,7 +80,7 @@ class BenchTextTest {
     void savedJsonKeepsEveryRun() throws Exception {
         java.nio.file.Path home = java.nio.file.Files.createTempDirectory("bench");
 
-        java.nio.file.Path folder = BenchStore.save(home, result);
+        java.nio.file.Path folder = BenchStore.save(BenchStore.defaultRoot(home), result);
 
         assertEquals(home.resolve("bench").resolve("20261222-234128"), folder);
         com.fasterxml.jackson.databind.JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper()

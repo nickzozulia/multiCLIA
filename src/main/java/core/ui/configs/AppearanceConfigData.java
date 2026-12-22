@@ -23,4 +23,6 @@ public class AppearanceConfigData {
     public String weatherSource = "auto";
 
     public String webSource = "auto";
+
+    public String benchFolder = null;
 }

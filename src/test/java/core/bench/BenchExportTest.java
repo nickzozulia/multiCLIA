@@ -89,7 +89,7 @@ public class BenchExportTest {
         Path folder = BenchStore.save(home, result);
         BenchResult loaded = BenchStore.load(folder);
 
-        for (String file : List.of("result.json", "runs.csv", "summary.csv", "tasks.csv", "report.md")) {
+        for (String file : List.of("result.json", "runs.csv", "summary.csv", "tasks.csv", "report.md", "report.html")) {
             assertTrue(Files.isRegularFile(folder.resolve(file)), file);
         }
         assertEquals(result, loaded);
@@ -132,7 +132,7 @@ public class BenchExportTest {
     void formatWords() {
         assertEquals(Set.of(BenchExport.Format.CSV, BenchExport.Format.MD), BenchExport.formats("CSV, markdown"));
         assertEquals(EnumSet.allOf(BenchExport.Format.class), BenchExport.formats("all"));
-        assertEquals("Unknown format 'xlsx'. Use csv, json, md or all",
+        assertEquals("Unknown format 'xlsx'. Use csv, json, md, html or all",
                 assertThrows(IllegalArgumentException.class, () -> BenchExport.formats("csv,xlsx")).getMessage());
     }
 }

@@ -20,10 +20,12 @@ import tools.ai.AiConfig;
 import tools.ai.AiPage;
 import tools.ai.ChatEndpoint;
 import tools.ai.ChatModel;
+import core.ui.configs.AppearanceConfigs;
 
 import java.io.IOException;
 import java.io.PrintStream;
 import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -59,11 +61,15 @@ public final class BenchApp extends ActionApp {
                 List.of(Param.rest("models", "Models, then optional --runs N and --tasks agent")),
                 args -> run(Request.parse(args.require("models")), System.out)).changing(),
                 new Action("list", "Saved bench runs, newest last, with each model's accuracy", List.of(),
-                        args -> list(ExternalApps.defaultHome())),
+                        args -> list(root())),
+                new Action("folder",
+                        "Show or change the folder where bench.run saves its reports. Give a path such as ~/Documents/bench, or default for ~/.multiclia/bench",
+                        List.of(Param.optional("folder", "New folder, or default")),
+                        args -> folder(args.get("folder").orElse(null), Path.of("").toAbsolutePath())).changing(),
                 new Action("export",
-                        "Write a saved bench run as CSV (runs, summary, tasks), JSON and Markdown. Default: the latest run, all formats, into ./bench-<id>",
-                        List.of(new Param("options", "[run id or latest] [--to folder] [--format csv,json,md or all]", false, true)),
-                        args -> export(Export.parse(args.get("options").orElse("")), ExternalApps.defaultHome(),
+                        "Write a saved bench run as CSV (runs, summary, tasks), JSON, Markdown and an HTML report with charts. Default: the latest run, all formats, into ./bench-<id>",
+                        List.of(new Param("options", "[run id or latest] [--to folder] [--format csv,json,md,html or all]", false, true)),
+                        args -> export(Export.parse(args.get("options").orElse("")), root(),
                                 Path.of("").toAbsolutePath())).changing());
     }
 
@@ -82,7 +88,7 @@ public final class BenchApp extends ActionApp {
                     if (word.equals("--to")) to = value;
                     else formats = BenchExport.formats(value);
                 } else if (word.startsWith("--")) {
-                    throw new IllegalArgumentException("Unknown option " + word + ". Use --to folder or --format csv,json,md");
+                    throw new IllegalArgumentException("Unknown option " + word + ". Use --to folder or --format csv,json,md,html");
                 } else if (id == null) {
                     id = word;
                 } else {
@@ -93,8 +99,45 @@ public final class BenchApp extends ActionApp {
         }
     }
 
-    static String export(Export request, Path home, Path workingDirectory) throws IOException {
-        Path source = BenchStore.folder(home, request.id());
+    static Path root() {
+        return root(AppearanceConfigs.getBenchFolder(), ExternalApps.defaultHome());
+    }
+
+    static Path root(String chosen, Path home) {
+        return chosen == null || chosen.isBlank() ? BenchStore.defaultRoot(home) : Path.of(chosen);
+    }
+
+    static String folder(String wanted, Path workingDirectory) throws IOException {
+        Path before = root();
+        if (wanted == null || wanted.isBlank()) {
+            return "Bench reports are saved to " + before + (AppearanceConfigs.getBenchFolder() == null ? " (default)" : "")
+                    + ". Change it with bench.folder ~/Documents/bench";
+        }
+        String chosen = choose(wanted, workingDirectory);
+        AppearanceConfigs.setBenchFolder(chosen);
+        Path after = root();
+        String text = "Bench reports will be saved to " + after;
+        if (!before.equals(after) && !BenchStore.ids(before).isEmpty()) {
+            text += "\nEarlier runs stay in " + before + ". Move them there by hand if you want bench.list to show them";
+        }
+        return text;
+    }
+
+    static String choose(String wanted, Path workingDirectory) throws IOException {
+        if (wanted.strip().equalsIgnoreCase("default")) return null;
+        Path folder = expand(wanted.strip(), workingDirectory).toAbsolutePath().normalize();
+        if (Files.exists(folder) && !Files.isDirectory(folder)) throw new IllegalArgumentException(folder + " is a file, not a folder");
+        try {
+            Files.createDirectories(folder);
+        } catch (IOException e) {
+            throw new IOException("Cannot create " + folder + ": " + e.getMessage());
+        }
+        if (!Files.isWritable(folder)) throw new IllegalArgumentException("Cannot write to " + folder);
+        return folder.toString();
+    }
+
+    static String export(Export request, Path root, Path workingDirectory) throws IOException {
+        Path source = BenchStore.folder(root, request.id());
         BenchResult result = BenchStore.load(source);
         Path target = request.to() == null ? workingDirectory.resolve("bench-" + result.id()) : expand(request.to(), workingDirectory);
         List<Path> written = BenchExport.write(target, result, request.formats());
@@ -109,14 +152,14 @@ public final class BenchApp extends ActionApp {
         return workingDirectory.resolve(folder).normalize();
     }
 
-    static String list(Path home) throws IOException {
-        List<String> ids = BenchStore.ids(home);
-        if (ids.isEmpty()) return "No saved bench runs yet. Start one with bench.run qwen3:8b";
-        StringBuilder text = new StringBuilder("Saved bench runs (" + home.resolve(BenchStore.FOLDER) + "):");
+    static String list(Path root) throws IOException {
+        List<String> ids = BenchStore.ids(root);
+        if (ids.isEmpty()) return "No saved bench runs in " + root + " yet. Start one with bench.run qwen3:8b";
+        StringBuilder text = new StringBuilder("Saved bench runs (" + root + "):");
         for (String id : ids) {
             text.append("\n  ").append(id).append("  ");
             try {
-                BenchResult result = BenchStore.load(home.resolve(BenchStore.FOLDER).resolve(id));
+                BenchResult result = BenchStore.load(root.resolve(id));
                 text.append(result.tasks()).append(" × ").append(result.runs()).append("  ");
                 text.append(String.join(", ", result.models().stream().map(model -> model.failed() ? model.name() + " failed"
                         : model.name() + " " + BenchText.number("%.0f%%", model.stats().accuracy())).toList()));
@@ -175,7 +218,7 @@ public final class BenchApp extends ActionApp {
                 + (contestants.size() == 1 ? " model" : " models") + ". Actions are stubbed, nothing real runs.");
         Bench bench = Bench.agent(ActionCatalog.of(CommandHandler.createRegistry()));
         BenchResult result = bench.run(contestants, request.tasks(), tasks, request.runs(), new Printer(out, System.console() != null));
-        Path folder = BenchStore.save(ExternalApps.defaultHome(), result);
+        Path folder = BenchStore.save(root(), result);
         return BenchText.summary(result) + "\n\nSaved to " + folder;
     }
 

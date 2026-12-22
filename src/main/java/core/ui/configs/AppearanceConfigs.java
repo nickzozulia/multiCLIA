@@ -52,6 +52,13 @@ public class AppearanceConfigs {
         saveConfig();
     }
 
+    public static String getBenchFolder() { return config.benchFolder; }
+
+    public static void setBenchFolder(String folder) {
+        config.benchFolder = folder;
+        saveConfig();
+    }
+
     public static final int DEFAULT_BORDER_WIDTH = 62;
 
     public static void setMainColor(int color) {

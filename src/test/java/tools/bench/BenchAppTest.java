@@ -85,8 +85,47 @@ class BenchAppTest {
     void listShowsEachSavedRun() throws Exception {
         java.nio.file.Path home = java.nio.file.Files.createTempDirectory("home");
 
-        assertTrue(BenchApp.list(home).startsWith("No saved bench runs yet"));
+        assertEquals("No saved bench runs in " + home + " yet. Start one with bench.run qwen3:8b", BenchApp.list(home));
         core.bench.BenchStore.save(home, core.bench.BenchExportTest.sample());
         assertTrue(BenchApp.list(home).endsWith("\n  20261223-101500  agent × 2  qwen3:8b 75%, llama 0%, ghost failed"), BenchApp.list(home));
+    }
+
+    @Test
+    void rootIsTheChosenFolderOrTheDefault() {
+        java.nio.file.Path home = java.nio.file.Path.of("/h");
+
+        assertEquals(java.nio.file.Path.of("/h/bench"), BenchApp.root(null, home));
+        assertEquals(java.nio.file.Path.of("/h/bench"), BenchApp.root(" ", home));
+        assertEquals(java.nio.file.Path.of("/data/reports"), BenchApp.root("/data/reports", home));
+    }
+
+    @Test
+    void chosenFolderIsMadeAbsoluteAndCreated() throws Exception {
+        java.nio.file.Path work = java.nio.file.Files.createTempDirectory("work");
+
+        String chosen = BenchApp.choose("reports/../bench-out", work);
+
+        assertEquals(work.resolve("bench-out").toAbsolutePath().toString(), chosen);
+        assertTrue(java.nio.file.Files.isDirectory(work.resolve("bench-out")));
+        assertNull(BenchApp.choose("DEFAULT", work));
+    }
+
+    @Test
+    void fileIsNotAcceptedAsFolder() throws Exception {
+        java.nio.file.Path work = java.nio.file.Files.createTempDirectory("work");
+        java.nio.file.Files.writeString(work.resolve("notes.txt"), "x");
+
+        Exception error = assertThrows(IllegalArgumentException.class, () -> BenchApp.choose("notes.txt", work));
+
+        assertEquals(work.resolve("notes.txt") + " is a file, not a folder", error.getMessage());
+    }
+
+    @Test
+    void savedRunsAreFoundInTheChosenRoot() throws Exception {
+        java.nio.file.Path root = java.nio.file.Files.createTempDirectory("reports");
+        core.bench.BenchStore.save(root, core.bench.BenchExportTest.sample());
+
+        assertTrue(java.nio.file.Files.isRegularFile(root.resolve("20261223-101500").resolve("report.html")));
+        assertTrue(BenchApp.list(root).startsWith("Saved bench runs (" + root + "):"));
     }
 }

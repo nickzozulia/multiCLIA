@@ -70,6 +70,7 @@ class BuiltInActionsTest {
                 "calc.convert <value> <from> <to>",
                 "bench.run <models...>",
                 "bench.list",
+                "bench.folder [folder]",
                 "bench.export [options...]"), usages);
     }
 
