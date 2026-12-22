@@ -138,6 +138,15 @@ class McpServerTest {
     }
 
     @Test
+    void launcherConfigRunsTheInstalledCommand() throws Exception {
+        JsonNode config = MAPPER.readTree(McpServer.launcherConfig("/Users/me/.local/bin/multiclia"));
+        JsonNode server = config.path("mcpServers").path("multiclia");
+
+        assertEquals("/Users/me/.local/bin/multiclia", server.path("command").asText());
+        assertEquals(List.of("--mcp"), MAPPER.convertValue(server.path("args"), List.class));
+    }
+
+    @Test
     void servedToolsAreMarkedReadOnly() throws Exception {
         for (JsonNode tool : send("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}").path("result").path("tools")) {
             assertTrue(tool.path("annotations").path("readOnlyHint").asBoolean(), tool.toString());

@@ -10,14 +10,14 @@
   <img src="https://img.shields.io/github/stars/Akillot/MultiCLIA?style=flat-square" alt="Stars">
   <img src="https://img.shields.io/github/commit-activity/t/Akillot/MultiCLIA?style=flat-square" alt="Commits">
   <img src="https://img.shields.io/badge/java-17+-orange?style=flat-square" alt="Java 17+">
-  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey?style=flat-square" alt="Platform">
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey?style=flat-square" alt="Platform">
 </p>
 
 ---
 
 ## What is MultiCLIA?
 
-MultiCLIA is a command-line application for macOS, Linux and Windows that bundles everyday developer tools into one interactive terminal app, with an AI assistant that can use those tools for you. Every tool works the same way from the menu, from your shell, for MCP clients such as Claude Code, and for the AI assistant.
+MultiCLIA is a command-line application for macOS and Linux (and Windows through WSL) that bundles everyday developer tools into one interactive terminal app, with an AI assistant that can use those tools for you. Every tool works the same way from the menu, from your shell, for MCP clients such as Claude Code, and for the AI assistant.
 
 > **Status:** MultiCLIA is feature-complete as of 5.1.0. Bugs are still fixed, new features are not planned. New tools can still be added from outside as [external apps](#external-apps).
 
@@ -38,7 +38,7 @@ MultiCLIA is a command-line application for macOS, Linux and Windows that bundle
 | **Time** | Time in any zone, calendar, timer |
 | **Settings** | Colors, prompt symbol, memory, CPU, API keys |
 | **Files** | List, find, read and save files; the largest files in a folder |
-| **Clipboard** | Copy a text to the clipboard or read it (macOS, Windows, Linux with xclip or wl-clipboard) |
+| **Clipboard** | Copy a text to the clipboard or read it (macOS, Linux with xclip or wl-clipboard) |
 | **Notes** | Short notes kept in `~/.multiclia/notes.json` |
 | **Notify** | Desktop notifications and reminders: `notify.remind 20m stretch` |
 | **Web** | The readable text of a web page, without the HTML |
@@ -46,36 +46,36 @@ MultiCLIA is a command-line application for macOS, Linux and Windows that bundle
 
 ## Quick Start
 
-You need **Java 17** or newer and macOS, Linux or Windows 10/11.
+MultiCLIA runs on macOS and Linux (x64 and arm64). It brings its own Java, so you do not need to install one.
 
-### Homebrew (macOS)
+### Install with one line
 
 ```bash
-brew install akillot/multiclia/multiclia
+curl -fsSL https://raw.githubusercontent.com/Akillot/multiCLIA/master/install.sh | sh
 multiclia
 ```
 
-Homebrew installs Java for you.
+The script picks the build for your system, checks its SHA-256 and puts the `multiclia` command into `~/.local/bin`. Run it again to update. To install a given version: `curl -fsSL … | MULTICLIA_VERSION=5.2.0 sh`.
 
-### Download the jar
-
-Download `MultiCLIA-jar-with-dependencies.jar` from the [latest release](https://github.com/Akillot/MultiCLIA/releases/latest) and run:
+### Homebrew
 
 ```bash
-java -jar MultiCLIA-jar-with-dependencies.jar
+brew install akillot/multiclia/multiclia
 ```
 
-On Windows, also download `MultiCLIA.cmd`, put it next to the jar and double-click it. Windows Terminal shows the frames best; the old `cmd.exe` window may lack some of the characters. Java for Windows: `winget install Microsoft.OpenJDK.21`.
+### Windows
+
+Use [WSL](https://learn.microsoft.com/windows/wsl/install) (`wsl --install` in PowerShell), then run the install line above inside the Linux terminal.
 
 ### Build from source
+
+Needs Java 17+ and Maven.
 
 ```bash
 git clone https://github.com/Akillot/MultiCLIA.git
 cd MultiCLIA
 ./start.sh
 ```
-
-On Windows run `start.cmd`. Building needs Maven.
 
 Your settings, notes, models and API keys live in `~/.multiclia` (or the folder in `MULTICLIA_HOME`), so MultiCLIA behaves the same whichever folder you start it from. Only weather and DeepL need keys; see the [API guide](./documentation/API_MultiCLIA_Guideline.md).
 
@@ -114,9 +114,9 @@ Use `←` `→` to edit a line and `↑` `↓` in the main menu to repeat earlie
 Give an action as arguments, and MultiCLIA prints its result and exits without opening the menu:
 
 ```bash
-java -jar MultiCLIA-jar-with-dependencies.jar crypto.hash "hello world"
-java -jar MultiCLIA-jar-with-dependencies.jar time.now UTC
-java -jar MultiCLIA-jar-with-dependencies.jar --version
+multiclia crypto.hash "hello world"
+multiclia time.now UTC
+multiclia --version
 ```
 
 Only the result goes to standard output, so it can be piped or saved. Errors go to standard error. The exit code is `0` on success, `1` when the action failed, and `2` when the arguments are not an action.
@@ -151,7 +151,7 @@ Every `ai.*` action also works from the menu prompt, and the `ai` page has `add`
 A model can run MultiCLIA's own actions, such as `network.ports`, `network.ip`, `weather.city` or `crypto.hash`, when you ask it in the chat. MultiCLIA serves them over MCP:
 
 ```bash
-java -jar MultiCLIA-jar-with-dependencies.jar --mcp-config > ~/.multiclia/self-mcp.json
+multiclia --mcp-config > ~/.multiclia/self-mcp.json
 ```
 
 Then connect Claude Code so that it may use only these actions, without a shell or your files:
@@ -274,7 +274,7 @@ Every tool is a list of **actions**: a name, parameters, a description, a handle
 
 ```
                     ┌───────────── menu and Tab completion
-                    ├───────────── shell: java -jar … crypto.hash abc
+                    ├───────────── shell: multiclia crypto.hash abc
  Action  ──────────►├───────────── MCP server: --mcp (only actions that change nothing)
  name, params,      └───────────── AI assistant: ai.ask (asks before actions that change things)
  handler, changes
@@ -311,7 +311,7 @@ src/main/java/
 - **java.net.http**: HTTP for the weather, web pages and local models
 - **ZXing**: QR codes
 - **DeepL Java**: translation when a DeepL key is set
-- **JUnit 5** and **Mockito**: 418 tests; GitHub Actions on macOS, Linux and Windows
+- **JUnit 5** and **Mockito**: 456 tests; GitHub Actions on macOS, Linux and Windows
 
 ## Documentation
 

@@ -212,10 +212,18 @@ public final class McpServer {
     }
 
     public static String clientConfig(String javaPath, String jarPath) {
+        return clientConfig(javaPath, List.of("-jar", jarPath, "--mcp"));
+    }
+
+    public static String launcherConfig(String launcherPath) {
+        return clientConfig(launcherPath, List.of("--mcp"));
+    }
+
+    private static String clientConfig(String command, List<String> args) {
         ObjectNode root = MAPPER.createObjectNode();
         ObjectNode server = root.putObject("mcpServers").putObject(SERVER_NAME);
-        server.put("command", javaPath);
-        server.putArray("args").add("-jar").add(jarPath).add("--mcp");
+        server.put("command", command);
+        args.forEach(server.putArray("args")::add);
         try {
             return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(root);
         } catch (JsonProcessingException e) {

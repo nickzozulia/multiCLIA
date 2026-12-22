@@ -24,7 +24,10 @@ public class AppLauncher {
             System.exit(serveMcp());
         }
         if (args.length == 1 && args[0].equals("--mcp-config")) {
-            System.out.println(McpServer.clientConfig("java", jarPath()));
+            String launcher = System.getenv("MULTICLIA_LAUNCHER");
+            System.out.println(launcher == null || launcher.isBlank()
+                    ? McpServer.clientConfig("java", jarPath())
+                    : McpServer.launcherConfig(launcher));
             System.exit(0);
         }
         ConsoleInput.enableLineEditing();
