@@ -32,7 +32,7 @@ MultiCLIA is a command-line application for macOS and Linux (and Windows through
 | **Cryptography** | Hashes, passwords, encryption and decryption |
 | **QR** | QR codes from text, drawn in the terminal |
 | **Network** | Your IP, open ports, ping, traceroute, DNS, HTTP requests |
-| **Weather** | Current weather in a city (OpenWeather key) |
+| **Weather** | Current weather in a city: from wttr.in without a key, or from OpenWeather with one. `weather.source auto`, `openweather` or `wttr` picks the source |
 | **Banner** | Big ASCII letters |
 | **Terminal** | Run shell commands without leaving MultiCLIA |
 | **Time** | Time in any zone, calendar, timer |
@@ -77,7 +77,7 @@ cd MultiCLIA
 ./start.sh
 ```
 
-Your settings, notes, models and API keys live in `~/.multiclia` (or the folder in `MULTICLIA_HOME`), so MultiCLIA behaves the same whichever folder you start it from. Only weather and DeepL need keys; see the [API guide](./documentation/API_MultiCLIA_Guideline.md).
+Your settings, notes, models and API keys live in `~/.multiclia` (or the folder in `MULTICLIA_HOME`), so MultiCLIA behaves the same whichever folder you start it from. Keys are optional: weather works without one, and DeepL is used only when its key is set; see the [API guide](./documentation/API_MultiCLIA_Guideline.md).
 
 ## Commands
 

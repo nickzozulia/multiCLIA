@@ -19,4 +19,6 @@ public class AppearanceConfigData {
     public int rejectionColor = 160;
 
     public String searchingArrow = "> ";
+
+    public String weatherSource = "auto";
 }

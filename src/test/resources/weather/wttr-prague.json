@@ -1,0 +1,29 @@
+{
+  "current_condition": [
+    {
+      "temp_C": "3",
+      "windspeedKmph": "18",
+      "humidity": "91",
+      "pressure": "1015",
+      "weatherDesc": [
+        {
+          "value": "Mist "
+        }
+      ]
+    }
+  ],
+  "nearest_area": [
+    {
+      "areaName": [
+        {
+          "value": "Mala Strana"
+        }
+      ],
+      "country": [
+        {
+          "value": "Czech Republic"
+        }
+      ]
+    }
+  ]
+}

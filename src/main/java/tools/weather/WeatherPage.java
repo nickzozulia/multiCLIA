@@ -29,7 +29,20 @@ public class WeatherPage extends Page {
     @Override
     public List<Command> commands() {
         return List.of(
-                Command.of("city", "Weather in a city", WeatherPage::askCityWeather));
+                Command.of("city", "Weather in a city", WeatherPage::askCityWeather),
+                Command.of("source", "Choose where the weather comes from", WeatherPage::askSource));
+    }
+
+    private static void askSource() {
+        insertControlChars('n', 1);
+        out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor())
+                + "Source (" + WeatherService.Source.words() + "): ");
+        String word = readLine().trim();
+        try {
+            printLine(useSource(word), out::println);
+        } catch (IllegalArgumentException e) {
+            printError(e.getMessage());
+        }
     }
 
     private static void askCityWeather() {
@@ -56,7 +69,19 @@ public class WeatherPage extends Page {
                         "city",
                         "Current weather in a city",
                         List.of(Param.required("city", "City name")),
-                        args -> describe(WeatherService.fetch(args.require("city")))));
+                        args -> describe(WeatherService.fetch(args.require("city")))),
+                new Action(
+                        "source",
+                        "Choose where the weather comes from: auto (OpenWeather with a key, wttr.in without), openweather or wttr",
+                        List.of(Param.required("source", WeatherService.Source.words())),
+                        args -> useSource(args.require("source"))).changing());
+    }
+
+    static String useSource(String word) {
+        WeatherService.Source source = WeatherService.Source.of(word).orElseThrow(() -> new IllegalArgumentException(
+                "Unknown weather source '" + word + "'. Use one of: " + WeatherService.Source.words()));
+        setWeatherSource(source.word);
+        return "Weather source: " + WeatherService.currentSource();
     }
 
     static String describe(WeatherData weather) {
@@ -64,7 +89,8 @@ public class WeatherPage extends Page {
                 + ", " + weather.temperature() + "°C"
                 + ", wind " + weather.windSpeed() + " m/s"
                 + ", humidity " + weather.humidity() + "%"
-                + ", pressure " + weather.pressure() + " hPa";
+                + ", pressure " + weather.pressure() + " hPa"
+                + " (" + (weather.place() == null ? "" : weather.place() + ", ") + "via " + weather.source() + ")";
     }
 
     private static final Path currentDirectory = Paths.get("").toAbsolutePath();
@@ -89,6 +115,8 @@ public class WeatherPage extends Page {
         clearTerminal();
         displayLogo(getDefaultTextAlignment(), WEATHER_ASCII_LOGO);
         insertControlChars('n', 1);
+        printLine("Source: " + WeatherService.currentSource(), out::println);
+        insertControlChars('n', 1);
 
         displayListOfCommands();
     }
@@ -110,7 +138,8 @@ public class WeatherPage extends Page {
         printLine("🌡  Temperature: " + weather.temperature() + "°C", out::print);
         printLine("💨  Wind Speed: " + weather.windSpeed() + " m/s", out::print);
         printLine("💧  Humidity: " + weather.humidity() + "%", out::print);
-        printLine("🔽  Pressure: " + weather.pressure() + " hPa", out::println);
+        printLine("🔽  Pressure: " + weather.pressure() + " hPa", out::print);
+        printLine("📍  " + (weather.place() == null ? "" : weather.place() + " · ") + "via " + weather.source(), out::println);
     }
 
     private static void printLine(String text, Consumer<String> printMethod) {

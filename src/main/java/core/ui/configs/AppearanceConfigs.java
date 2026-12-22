@@ -38,6 +38,12 @@ public class AppearanceConfigs {
     public static int getRejectionColor() { return config.rejectionColor; }
 
     public static String getSearchingArrow(){ return config.searchingArrow; }
+    public static String getWeatherSource() { return config.weatherSource == null ? "auto" : config.weatherSource; }
+
+    public static void setWeatherSource(String source) {
+        config.weatherSource = source;
+        saveConfig();
+    }
 
     public static final int DEFAULT_BORDER_WIDTH = 62;
 

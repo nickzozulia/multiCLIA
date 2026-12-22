@@ -46,7 +46,7 @@ class BuiltInActionsTest {
                 "ai.remove <name>",
                 "ai.list",
                 "qr.make <text...>",
-                "weather.city <city>",
+                "weather.city <city>", "weather.source <source>",
                 "banner.draw <text>",
                 "translate.text <text> <lang>",
                 "files.list [folder]",

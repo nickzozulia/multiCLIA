@@ -5,5 +5,7 @@ public record WeatherData(String city,
                           double temperature,
                           double windSpeed,
                           int humidity,
-                          double pressure) {
+                          double pressure,
+                          String place,
+                          String source) {
 }

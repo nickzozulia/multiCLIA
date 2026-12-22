@@ -1,10 +1,10 @@
 # API keys
 
-Two tools use an API key. Everything else in MultiCLIA, including the AI assistant, works without keys.
+Two tools can use an API key. Both work without one, and so does everything else in MultiCLIA, including the AI assistant.
 
 | Key | Tool | Without it |
 |---|---|---|
-| `OPEN_WEATHER_API_KEY` | `weather.city` | Weather says the key is not set |
+| `OPEN_WEATHER_API_KEY` | `weather.city` | Weather comes from [wttr.in](https://wttr.in), which needs no key |
 | `DEEPL_API_KEY` | `translate.text` | Translation uses your local AI model, if one is connected |
 
 ## Where keys go
@@ -29,6 +29,16 @@ Upgrading from 5.1 or earlier: the first time you start MultiCLIA from the folde
 3. Add it to `.env` and try `weather.city London`.
 
 A new key can take a few hours to start working. Until then OpenWeather rejects it, and MultiCLIA says so.
+
+Which source is used depends on `weather.source` (or **weather → source**):
+
+| Source | Uses |
+|---|---|
+| `auto` (default) | OpenWeather when the key is set, wttr.in when it is not |
+| `openweather` | Always OpenWeather; without the key, weather asks for it |
+| `wttr` | Always wttr.in, even when the key is set |
+
+Every answer names its source and the place it found, such as `(Mala Strana, Czech Republic, via wttr.in)`. wttr.in is a free service run by one person: it can be busy, and for a name it does not know it may answer with a nearby place, so check the place in the answer.
 
 ## DeepL
 
