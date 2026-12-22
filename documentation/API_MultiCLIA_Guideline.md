@@ -9,14 +9,18 @@ Two tools use an API key. Everything else in MultiCLIA, including the AI assista
 
 ## Where keys go
 
-Put the keys into a file named `.env` in the folder you start MultiCLIA from:
+The easiest way: open `settings`, type `api` and answer the questions. MultiCLIA saves the key for you.
+
+Or put the keys into `~/.multiclia/.env` yourself (`%USERPROFILE%\.multiclia\.env` on Windows, or the folder in `MULTICLIA_HOME`):
 
 ```
 OPEN_WEATHER_API_KEY=your-key
 DEEPL_API_KEY=your-key
 ```
 
-In MultiCLIA, open `settings` and type `api` to see which keys it found. Keep `.env` out of git: this repository already ignores it.
+`settings` → `api` also shows which keys it found and where the file is. When MultiCLIA writes the file on macOS or Linux, it makes it readable only by you.
+
+Upgrading from 5.1 or earlier: the first time you start MultiCLIA from the folder that has your old `.env` and `config.json`, they are copied to `~/.multiclia`.
 
 ## OpenWeather
 

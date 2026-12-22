@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import core.ui.configs.ApiConfigs;
 import java.util.ArrayList;
 import java.io.File;
 import java.util.List;
@@ -175,6 +175,9 @@ public class SettingsPage extends Page {
     }
 
     private void displayApiSettings() {
+        out.println(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor())
+                + "Keys are kept in " + getColor(getMainColor()) + ApiConfigs.envFile());
+        insertControlChars('n', 1);
         for (String name : apiKeyNames) {
             Optional<String> key = getApiKey(name);
 
@@ -236,7 +239,7 @@ public class SettingsPage extends Page {
 
     private static boolean replaceApiKey(String keyName, String apiKey) {
         try {
-            Path path = Paths.get(".env");
+            Path path = ApiConfigs.envFile();
             List<String> lines = Files.exists(path) ? Files.readAllLines(path) : new ArrayList<>();
             boolean found = false;
             for (int i = 0; i < lines.size(); i++) {
@@ -248,7 +251,9 @@ public class SettingsPage extends Page {
             }
             if (!found) lines.add(keyName + "=" + apiKey);
 
+            Files.createDirectories(path.toAbsolutePath().getParent());
             Files.write(path, lines);
+            ApiConfigs.keepPrivate(path);
             return true;
         } catch (IOException e) {
             insertControlChars('n', 1);

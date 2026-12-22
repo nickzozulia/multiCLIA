@@ -1,5 +1,6 @@
 package core.ui.configs;
 
+import core.external.ExternalApps;
 import core.ui.input.ConsoleInput;
 
 import com.google.gson.Gson;
@@ -9,6 +10,9 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Random;
 
 import static core.ui.configs.TextConfigs.*;
@@ -16,7 +20,9 @@ import static java.lang.System.out;
 
 public class AppearanceConfigs {
 
-    private static final String CONFIG_PATH = "config.json";
+    static final String FILE_NAME = "config.json";
+    private static Path configFile = ExternalApps.defaultHome().resolve(FILE_NAME);
+    private static Path oldConfigFile = ExternalApps.customHome() ? null : Path.of(FILE_NAME);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public static AppearanceConfigData config = new AppearanceConfigData();
@@ -40,53 +46,67 @@ public class AppearanceConfigs {
         saveConfig();
     }
 
+    static void useFile(Path file) {
+        useFile(file, null);
+    }
+
+    static void useFile(Path file, Path oldFile) {
+        configFile = file;
+        oldConfigFile = oldFile;
+    }
+
+    static Path file() {
+        return configFile;
+    }
+
     public static void loadConfig() {
-        File file = new File(CONFIG_PATH);
-        if (!file.exists()) {
+        if (!Files.exists(configFile)) {
+            if (oldConfigFile != null && Files.isRegularFile(oldConfigFile) && moveOldConfig()) {
+                loadConfig();
+                return;
+            }
             setDefaultValues();
             saveConfig();
             return;
         }
 
-        try (Reader reader = new FileReader(file)) {
+        try (Reader reader = Files.newBufferedReader(configFile, StandardCharsets.UTF_8)) {
             AppearanceConfigData loaded = GSON.fromJson(reader, AppearanceConfigData.class);
             if (loaded == null) throw new JsonParseException("file is empty");
+            if (loaded.searchingArrow == null) loaded.searchingArrow = new AppearanceConfigData().searchingArrow;
             config = loaded;
         } catch (IOException | JsonParseException e) {
-            config = new AppearanceConfigData();
             setDefaultValues();
-            out.println("Warning: " + CONFIG_PATH + " is unreadable (" + e.getMessage()
+            out.println("Warning: " + configFile + " is unreadable (" + e.getMessage()
                     + "). Using default appearance.");
         }
     }
 
     public static void saveConfig() {
-        try (Writer writer = new FileWriter(CONFIG_PATH)) {
-            GSON.toJson(config, writer);
+        try {
+            Files.createDirectories(configFile.toAbsolutePath().getParent());
+            try (Writer writer = Files.newBufferedWriter(configFile, StandardCharsets.UTF_8)) {
+                GSON.toJson(config, writer);
+            }
         } catch (IOException e) {
-            out.println("Warning: could not save " + CONFIG_PATH + ": " + e.getMessage());
+            out.println("Warning: could not save " + configFile + ": " + e.getMessage());
+        }
+    }
+
+    private static boolean moveOldConfig() {
+        try {
+            Files.createDirectories(configFile.toAbsolutePath().getParent());
+            Files.copy(oldConfigFile, configFile);
+            return true;
+        } catch (IOException e) {
+            out.println("Warning: could not copy " + oldConfigFile.toAbsolutePath() + " to " + configFile
+                    + ": " + e.getMessage());
+            return false;
         }
     }
 
     public static void setDefaultValues() {
-        config.defaultDelay = 0;
-        config.searchingLineAlignment = 48;
-        config.defaultTextAlignment = 58;
-        config.defaultLogoAlignment = 48;
-
-        config.color1 = 219;
-        config.color2 = 183;
-        config.color3 = 147;
-        config.color4 = 218;
-        config.color5 = 182;
-        config.color6 = 218;
-
-        config.mainColor = 147;
-        config.layoutColor = 15;
-        config.acceptanceColor = 46;
-        config.rejectionColor = 160;
-
-        config.searchingArrow = "> ";
+        config = new AppearanceConfigData();
     }
 
     public static final String RESET = "\033[0m";

@@ -160,6 +160,9 @@
                 <version>3.0.0-M7</version>
                 <configuration>
                     <argLine>-Djava.util.concurrent.ForkJoinPool.common.parallelism=1</argLine>
+                    <environmentVariables>
+                        <MULTICLIA_HOME>${project.build.directory}/test-home</MULTICLIA_HOME>
+                    </environmentVariables>
                     <includes>
                         <include>**/*Test.java</include>
                     </includes>

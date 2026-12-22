@@ -31,6 +31,11 @@ public final class ExternalApps {
         this.mcpConfig = new McpConfig(home.resolve(McpConfig.FILE_NAME));
     }
 
+    public static boolean customHome() {
+        String custom = System.getenv("MULTICLIA_HOME");
+        return custom != null && !custom.isBlank();
+    }
+
     public static Path defaultHome() {
         String custom = System.getenv("MULTICLIA_HOME");
         Path home = custom == null || custom.isBlank()

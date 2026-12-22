@@ -3,6 +3,7 @@ package core.init;
 import core.commands.ActionRunner;
 import core.commands.CommandHandler;
 import core.mcp.McpServer;
+import core.ui.configs.AppearanceConfigs;
 import core.ui.input.ConsoleInput;
 import core.ui.pages.MenuPage;
 
@@ -39,6 +40,7 @@ public class AppLauncher {
     private static int serveMcp() {
         FileOutputStream protocol = new FileOutputStream(FileDescriptor.out);
         System.setOut(System.err);
+        AppearanceConfigs.loadConfig();
         try {
             new McpServer(CommandHandler.registry()).serve(System.in, protocol);
             return 0;
@@ -58,6 +60,7 @@ public class AppLauncher {
 
     private static int runOnce(List<String> args) {
         PrintStream out = System.out;
+        AppearanceConfigs.loadConfig();
         CommandHandler.externalApps().reloadAll();
         try {
             return OneShot.run(args, new ActionRunner(CommandHandler.registry()), out, System.err);

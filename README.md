@@ -77,7 +77,7 @@ cd MultiCLIA
 
 On Windows run `start.cmd`. Building needs Maven.
 
-API keys for weather and DeepL go into a `.env` file in the folder you start MultiCLIA from; see the [API guide](./documentation/API_MultiCLIA_Guideline.md). Everything else works without keys.
+Your settings, notes, models and API keys live in `~/.multiclia` (or the folder in `MULTICLIA_HOME`), so MultiCLIA behaves the same whichever folder you start it from. Only weather and DeepL need keys; see the [API guide](./documentation/API_MultiCLIA_Guideline.md).
 
 ## Commands
 

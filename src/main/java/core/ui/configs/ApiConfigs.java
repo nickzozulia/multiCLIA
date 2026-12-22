@@ -1,7 +1,12 @@
 package core.ui.configs;
 
+import core.external.ExternalApps;
 import io.github.cdimascio.dotenv.Dotenv;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Optional;
 
 import static core.CommandManager.apiKeyNames;
@@ -11,10 +16,52 @@ import static java.lang.System.out;
 
 public class ApiConfigs {
 
+    static final String FILE_NAME = ".env";
+    private static Path envFile = ExternalApps.defaultHome().resolve(FILE_NAME);
+    private static Path oldEnvFile = ExternalApps.customHome() ? null : Path.of(FILE_NAME);
     private static Dotenv dotenv = loadDotenv();
 
+    public static Path envFile() {
+        return envFile;
+    }
+
+    static void useFile(Path file) {
+        useFile(file, null);
+    }
+
+    static void useFile(Path file, Path oldFile) {
+        envFile = file;
+        oldEnvFile = oldFile;
+        dotenv = loadDotenv();
+    }
+
     private static Dotenv loadDotenv() {
-        return Dotenv.configure().ignoreIfMissing().ignoreIfMalformed().load();
+        copyOldEnvFile();
+        return Dotenv.configure()
+                .directory(envFile.toAbsolutePath().getParent().toString())
+                .filename(envFile.getFileName().toString())
+                .ignoreIfMissing()
+                .ignoreIfMalformed()
+                .load();
+    }
+
+    private static void copyOldEnvFile() {
+        if (oldEnvFile == null || Files.exists(envFile) || !Files.isRegularFile(oldEnvFile)) return;
+        try {
+            Files.createDirectories(envFile.toAbsolutePath().getParent());
+            Files.copy(oldEnvFile, envFile);
+            keepPrivate(envFile);
+        } catch (IOException e) {
+            out.println("Warning: could not copy " + oldEnvFile.toAbsolutePath() + " to " + envFile
+                    + ": " + e.getMessage());
+        }
+    }
+
+    public static void keepPrivate(Path file) {
+        try {
+            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
+        } catch (UnsupportedOperationException | IOException ignored) {
+        }
     }
 
     public static void reloadApiKeys() {
