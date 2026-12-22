@@ -1,0 +1,68 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: check the tag matches the pom version
+        run: |
+          pom=$(mvn -q help:evaluate -Dexpression=project.version -DforceStdout)
+          test "v$pom" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME but pom is $pom"; exit 1; }
+      - name: create the release if it is missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes ""
+
+  package:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos-arm64
+            os: macos-15
+          - target: macos-x64
+            os: macos-15-intel
+          - target: linux-x64
+            os: ubuntu-24.04
+          - target: linux-arm64
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: mvn -B package
+      - name: package
+        run: packaging/package.sh "${{ matrix.target }}" "${GITHUB_REF_NAME#v}"
+      - name: smoke run of the packaged app
+        run: |
+          name="multiclia-${GITHUB_REF_NAME#v}-${{ matrix.target }}"
+          mkdir -p "$RUNNER_TEMP/try"
+          tar -xzf "dist/$name.tar.gz" -C "$RUNNER_TEMP/try"
+          app="$RUNNER_TEMP/try/$name/bin/multiclia"
+          export MULTICLIA_HOME="$RUNNER_TEMP/home"
+          "$app" --version
+          "$app" time.now UTC | grep -Eqx '[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2} UTC\+00:00'
+          test "$("$app" crypto.hash abc)" = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+          init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+          reply=$(printf '%s\n' "$init" | "$app" --mcp)
+          echo "$reply" | grep -q '"serverInfo"'
+          "$app" web.read https://example.com | grep -q "Example Domain"
+      - name: upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="multiclia-${GITHUB_REF_NAME#v}-${{ matrix.target }}"
+          gh release upload "$GITHUB_REF_NAME" "dist/$name.tar.gz" "dist/$name.tar.gz.sha256" --clobber

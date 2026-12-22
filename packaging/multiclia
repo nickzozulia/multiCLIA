@@ -1,0 +1,21 @@
+#!/bin/sh
+self="$0"
+while [ -h "$self" ]; do
+    link=$(readlink "$self")
+    case "$link" in
+        /*) self="$link" ;;
+        *) self="$(dirname "$self")/$link" ;;
+    esac
+done
+root=$(cd "$(dirname "$self")/.." && pwd)
+java="$root/runtime/bin/java"
+jar="$root/lib/multiclia.jar"
+version=$(cat "$root/VERSION" 2>/dev/null || echo dev)
+cache="${MULTICLIA_HOME:-$HOME/.multiclia}/cache"
+
+if mkdir -p "$cache" 2>/dev/null && [ -w "$cache" ]; then
+    exec "$java" -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Xlog:disable -Xlog:all=warning:stderr \
+        -XX:+AutoCreateSharedArchive "-XX:SharedArchiveFile=$cache/multiclia-$version.jsa" \
+        -jar "$jar" "$@"
+fi
+exec "$java" -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Xlog:disable -Xlog:all=warning:stderr -jar "$jar" "$@"
