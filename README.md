@@ -5,10 +5,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Akillot/MultiCLIA/releases/latest"><img src="https://img.shields.io/github/v/release/Akillot/MultiCLIA?style=flat-square&color=blue" alt="Release"></a>
-  <a href="https://github.com/Akillot/MultiCLIA/blob/master/LICENSE"><img src="https://img.shields.io/github/license/Akillot/MultiCLIA?style=flat-square" alt="License"></a>
-  <img src="https://img.shields.io/github/stars/Akillot/MultiCLIA?style=flat-square" alt="Stars">
-  <img src="https://img.shields.io/github/commit-activity/t/Akillot/MultiCLIA?style=flat-square" alt="Commits">
+  <a href="https://github.com/nickzozulia/multiCLIA/releases/latest"><img src="https://img.shields.io/github/v/release/nickzozulia/multiCLIA?style=flat-square&color=blue" alt="Release"></a>
+  <a href="https://github.com/nickzozulia/multiCLIA/blob/master/LICENSE"><img src="https://img.shields.io/github/license/nickzozulia/multiCLIA?style=flat-square" alt="License"></a>
+  <img src="https://img.shields.io/github/stars/nickzozulia/multiCLIA?style=flat-square" alt="Stars">
+  <img src="https://img.shields.io/github/commit-activity/t/nickzozulia/multiCLIA?style=flat-square" alt="Commits">
   <img src="https://img.shields.io/badge/java-17+-orange?style=flat-square" alt="Java 17+">
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey?style=flat-square" alt="Platform">
 </p>
@@ -52,7 +52,7 @@ MultiCLIA runs on macOS and Linux (x64 and arm64). It brings its own Java, so yo
 ### Install with one line
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Akillot/multiCLIA/master/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/nickzozulia/multiCLIA/master/install.sh | sh
 multiclia
 ```
 
@@ -61,7 +61,7 @@ The script picks the build for your system, checks its SHA-256 and puts the `mul
 ### Homebrew
 
 ```bash
-brew install akillot/multiclia/multiclia
+brew install nickzozulia/multiclia/multiclia
 ```
 
 ### Windows
@@ -73,7 +73,7 @@ Use [WSL](https://learn.microsoft.com/windows/wsl/install) (`wsl --install` in P
 Needs Java 17+ and Maven.
 
 ```bash
-git clone https://github.com/Akillot/MultiCLIA.git
+git clone https://github.com/nickzozulia/multiCLIA.git
 cd MultiCLIA
 ./start.sh
 ```

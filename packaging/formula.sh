@@ -2,7 +2,7 @@
 set -eu
 
 version="${1#v}"
-repo="Akillot/multiCLIA"
+repo="nickzozulia/multiCLIA"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT INT TERM
 

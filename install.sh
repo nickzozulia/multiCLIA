@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-repo="Akillot/multiCLIA"
+repo="nickzozulia/multiCLIA"
 base="${MULTICLIA_DOWNLOAD_URL:-https://github.com/$repo/releases/download}"
 app_dir="${MULTICLIA_APP_DIR:-$HOME/.multiclia/app}"
 bin_dir="${MULTICLIA_BIN_DIR:-$HOME/.local/bin}"

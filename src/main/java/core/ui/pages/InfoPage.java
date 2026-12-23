@@ -80,7 +80,7 @@ public class InfoPage {
                 getDefaultTextAlignment());
 
         String answer = choice(getColor(getMainColor()) + "Github",
-                openUri("https://github.com/Akillot/MultiCLIA"),
+                openUri("https://github.com/nickzozulia/multiCLIA"),
                 getMainColor(),
                 getLayoutColor(),
                 getRejectionColor());
