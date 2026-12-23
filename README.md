@@ -1,7 +1,7 @@
 <h1 align="center">MultiCLIA</h1>
 
 <p align="center">
-  <strong>A multifunctional CLI application that turns your terminal into a Swiss Army knife.</strong>
+  <strong>Developer tools in one terminal app, an AI assistant that uses them, and a bench that shows which model does it best.</strong>
 </p>
 
 <p align="center">
@@ -17,9 +17,9 @@
 
 ## What is MultiCLIA?
 
-MultiCLIA is a command-line application for macOS and Linux (and Windows through WSL) that bundles everyday developer tools into one interactive terminal app, with an AI assistant that can use those tools for you. Every tool works the same way from the menu, from your shell, for MCP clients such as Claude Code, and for the AI assistant.
+MultiCLIA is a command-line application for macOS and Linux (and Windows through WSL) that bundles everyday developer tools into one interactive terminal app, with an AI assistant that can use those tools for you. Every tool works the same way from the menu, from your shell, for MCP clients such as Claude Code, and for the AI assistant. Bench runs the same tasks on several AI models and measures how well and how fast each one uses the tools.
 
-> **Status:** MultiCLIA is feature-complete as of 5.1.0. Bugs are still fixed, new features are not planned. New tools can still be added from outside as [external apps](#external-apps).
+> **New in 5.2:** [Bench](./documentation/Bench.md), a small research tool that compares AI models on the same tasks and exports the results as CSV, JSON, Markdown and an HTML report with charts. Also new: web search, weather without a key, a one-line install with its own Java, plain questions to the AI right from the main menu, and menu history between runs. New tools can also be added from outside as [external apps](#external-apps).
 
 ---
 
@@ -43,7 +43,7 @@ MultiCLIA is a command-line application for macOS and Linux (and Windows through
 | **Notify** | Desktop notifications and reminders: `notify.remind 20m stretch` |
 | **Web** | Search the web (`web.search`) and read the text of a page without the HTML (`web.read`). Search uses Ollama web search with a free `OLLAMA_API_KEY`, or DuckDuckGo without one; `web.source auto`, `ollama` or `duckduckgo` picks the source |
 | **Calc** | Expressions (`calc.eval (2+3)*4^2`, `15% * 80`, `sqrt(2)`) and unit conversion (`calc.convert 72 f c`) |
-| **Bench** | Compare AI models on the same 30 tool-use tasks: `bench.run qwen3:8b llama3.1:8b --runs 3` shows accuracy, flaky tasks, median and p95 time, tokens/s, tokens per task and memory, and saves every run to `~/.multiclia/bench` as `runs.csv`, `summary.csv`, `tasks.csv`, `result.json`, `report.md` and `report.html` (charts for accuracy, speed, time per task and a task × model map of failures; one file, opens offline, light and dark). Your own tasks: `bench.init` writes `bench-tasks.json` with examples (expected actions and arguments, stubbed outputs, checks on the final answer with `has`, `is`, `matches` regex and `not`), then `bench.run qwen3:8b --tasks bench-tasks.json`; the file is checked against the real action names and copied into the run folder. `bench.compare` puts the last two runs side by side (or `bench.compare <old id> [new id]`): accuracy, median and p95 time, tokens/s per model, which tasks got better or worse, and how many points one run is worth so you can tell a change from chance. `bench.folder ~/Documents/bench` saves reports there instead (`bench.folder default` goes back). `bench.list` shows saved runs, `bench.export latest --to ~/Desktop/out --format csv` copies one out. Actions are stubbed, so nothing real runs |
+| **Bench** | Compare AI models on the same tool-use tasks: `bench.run qwen3:8b llama3.1:8b --runs 3` shows accuracy, time, tokens/s and memory, and saves CSV, JSON, Markdown and an offline HTML report with charts. Your own tasks with `bench.init`, two runs side by side with `bench.compare`. See the [Bench guide](./documentation/Bench.md) |
 
 ## Quick Start
 
@@ -283,7 +283,7 @@ Every tool is a list of **actions**: a name, parameters, a description, a handle
         └── external apps: any MCP server becomes a list of actions too
 ```
 
-`ai.ask` runs a step loop built for small local models: the model answers with one JSON action at a time, sees each result, and finishes with `done`. The loop refuses calls that already failed or already worked, stops after 3 useless replies or 12 calls, and shortens old results so a long task fits a 16k context. An eval of 30 tasks measures it on `qwen3:8b`.
+`ai.ask` runs a step loop built for small local models: the model answers with one JSON action at a time, sees each result, and finishes with `done`. The loop refuses calls that already failed or already worked, stops after 3 useless replies or 12 calls, and shortens old results so a long task fits a 16k context. The same 30 tasks that `bench.run` uses measure it on `qwen3:8b`.
 
 More in [Architecture](./documentation/Architecture.md).
 
@@ -296,10 +296,11 @@ src/main/java/
 │   ├── app/         # App, Action, Param, Args, AppRegistry
 │   ├── commands/    # Parsing a line and running an action
 │   ├── agent/       # ai.ask: action catalog, step loop, confirmation
+│   ├── bench/       # Bench: tasks, runs, statistics, CSV/JSON/MD/HTML export
 │   ├── mcp/         # MultiCLIA as an MCP server
 │   ├── external/    # External apps: MCP client, manifests, trust
 │   └── ui/          # Menu, pages, colors, markdown, input
-└── tools/           # One package per app: ai, calc, clipboard, cryptography,
+└── tools/           # One package per app: ai, bench, calc, clipboard, cryptography,
                      # files, generate_art, network, notes, notify, qr,
                      # terminal_emulation, time, translate, weather, web
 ```
@@ -317,11 +318,12 @@ src/main/java/
 ## Documentation
 
 - [Architecture](./documentation/Architecture.md): how actions, the front ends and the AI step loop fit together, and how to add a built-in app
-- [API keys](./documentation/API_MultiCLIA_Guideline.md): weather and DeepL keys
+- [Bench](./documentation/Bench.md): comparing models, the tasks file format, the CSV columns and how to read the report
+- [API keys](./documentation/API_MultiCLIA_Guideline.md): weather, DeepL and Ollama web search keys
 
 ## Contributing
 
-MultiCLIA is feature-complete, so bug reports are the most useful contribution: open an issue with what you typed, what you expected, and your OS. A new tool is best written as an [external app](#external-apps), which needs no change to MultiCLIA.
+Bug reports are the most useful contribution: open an issue with what you typed, what you expected, and your OS. A new tool is best written as an [external app](#external-apps), which needs no change to MultiCLIA.
 
 ## License
 
