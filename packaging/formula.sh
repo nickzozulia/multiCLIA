@@ -20,7 +20,7 @@ url() {
 
 cat <<FORMULA
 class Multiclia < Formula
-  desc "Terminal hub of everyday tools with an AI assistant"
+  desc "Terminal tools with an AI assistant and a bench to compare AI models"
   homepage "https://github.com/$repo"
   version "$version"
   license "MIT"
