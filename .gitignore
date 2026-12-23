@@ -38,3 +38,4 @@ target/
 
 ### MultiCLIA user files (kept in ~/.multiclia since 5.2) ###
 /config.json
+.gstack/
