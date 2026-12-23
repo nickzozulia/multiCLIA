@@ -74,7 +74,7 @@ Needs Java 17+ and Maven.
 
 ```bash
 git clone https://github.com/nickzozulia/multiCLIA.git
-cd MultiCLIA
+cd multiCLIA
 ./start.sh
 ```
 
