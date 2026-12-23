@@ -4,6 +4,7 @@ import core.agent.ActionCatalog;
 import core.app.Action;
 import core.app.Param;
 import core.bench.Bench;
+import core.bench.BenchCompare;
 import core.bench.BenchExport;
 import core.bench.BenchModel;
 import core.bench.BenchResult;
@@ -67,6 +68,11 @@ public final class BenchApp extends ActionApp {
                         args -> init(args.get("file").orElse(DEFAULT_TASKS_FILE), Path.of("").toAbsolutePath())).changing(),
                 new Action("list", "Saved bench runs, newest last, with each model's accuracy", List.of(),
                         args -> list(root())),
+                new Action("compare",
+                        "Compare two saved bench runs: accuracy, time and speed per model, and which tasks got better or worse."
+                                + " No ids: the last two runs. One id: that run against the latest",
+                        List.of(new Param("runs", "[older run id] [newer run id]", false, true)),
+                        args -> compare(args.get("runs").orElse(""), root())),
                 new Action("folder",
                         "Show or change the folder where bench.run saves its reports. Give a path such as ~/Documents/bench, or default for ~/.multiclia/bench",
                         List.of(Param.optional("folder", "New folder, or default")),
@@ -139,6 +145,19 @@ public final class BenchApp extends ActionApp {
         }
         if (!Files.isWritable(folder)) throw new IllegalArgumentException("Cannot write to " + folder);
         return folder.toString();
+    }
+
+    static String compare(String line, Path root) throws IOException {
+        List<String> words = line.isBlank() ? List.of() : List.of(line.strip().split("\\s+"));
+        if (words.size() > 2) throw new IllegalArgumentException("Give at most two run ids, e.g. bench.compare 20261222-235403 latest");
+        List<String> ids = BenchStore.ids(root);
+        if (ids.size() < 2) {
+            throw new IllegalArgumentException("Need two saved runs to compare, found " + ids.size() + ". Run bench.run again, e.g. after changing the model");
+        }
+        Path older = BenchStore.folder(root, words.isEmpty() ? ids.get(ids.size() - 2) : words.get(0));
+        Path newer = BenchStore.folder(root, words.size() < 2 ? "latest" : words.get(1));
+        if (older.equals(newer)) throw new IllegalArgumentException("That is the same run twice. Name another one: bench.list shows them");
+        return BenchCompare.text(BenchStore.load(older), BenchStore.load(newer));
     }
 
     static String export(Export request, Path root, Path workingDirectory) throws IOException {
