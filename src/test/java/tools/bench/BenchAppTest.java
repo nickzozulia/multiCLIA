@@ -189,4 +189,25 @@ class BenchAppTest {
         assertEquals("No tasks file " + work.resolve("none.json") + ". Use --tasks agent, or create one with bench.init",
                 assertThrows(IllegalArgumentException.class, () -> BenchApp.TaskSet.load("none.json", work, CATALOG)).getMessage());
     }
+
+    @Test
+    void compareDefaultsToTheLastTwoRuns() throws Exception {
+        java.nio.file.Path root = java.nio.file.Files.createTempDirectory("reports");
+        core.bench.BenchResult sample = core.bench.BenchExportTest.sample();
+        assertEquals("Need two saved runs to compare, found 0. Run bench.run again, e.g. after changing the model",
+                assertThrows(IllegalArgumentException.class, () -> BenchApp.compare("", root)).getMessage());
+        for (String id : List.of("20261201-100000", "20261202-100000", "20261203-100000")) {
+            core.bench.BenchStore.save(root, new core.bench.BenchResult(id, sample.started(), sample.tasks(), sample.taskCount(),
+                    sample.runs(), sample.runner(), sample.models()));
+        }
+
+        assertTrue(BenchApp.compare("", root).startsWith("Compare 20261202-100000 (agent, 2 tasks × 2) → 20261203-100000"));
+        assertTrue(BenchApp.compare("20261201-100000", root).startsWith("Compare 20261201-100000 (agent, 2 tasks × 2) → 20261203-100000"));
+        assertTrue(BenchApp.compare("20261203-100000 20261201-100000", root).startsWith("Compare 20261203-100000 (agent, 2 tasks × 2) → 20261201-100000"));
+        assertEquals("That is the same run twice. Name another one: bench.list shows them",
+                assertThrows(IllegalArgumentException.class, () -> BenchApp.compare("latest", root)).getMessage());
+        assertEquals("Give at most two run ids, e.g. bench.compare 20261222-235403 latest",
+                assertThrows(IllegalArgumentException.class, () -> BenchApp.compare("a b c", root)).getMessage());
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> BenchApp.compare("1999", root)).getMessage().startsWith("No bench run '1999'"));
+    }
 }

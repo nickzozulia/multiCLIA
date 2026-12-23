@@ -71,6 +71,7 @@ class BuiltInActionsTest {
                 "bench.run <models...>",
                 "bench.init [file]",
                 "bench.list",
+                "bench.compare [runs...]",
                 "bench.folder [folder]",
                 "bench.export [options...]"), usages);
     }
